@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://theusualco.in/">
 <meta name="theme-color" content="#0B0B0D">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0B0D'/%3E%3Crect x='20' y='12' width='24' height='40' rx='6' fill='none' stroke='%23FFE500' stroke-width='5'/%3E%3Crect x='20' y='32' width='24' height='20' rx='5' fill='%23FFE500'/%3E%3C/svg%3E">
+<link rel="icon" href="img/favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
@@ -36,7 +36,9 @@ button{font:inherit;color:inherit}
 /* header */
 .bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:18px}
 .logo{display:inline-flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.02em;text-decoration:none}
-.logo svg{width:20px;height:30px;flex:none}
+.logo img{height:40px;width:auto;display:block}
+.thumbs img{filter:drop-shadow(0 0 1px rgba(255,255,255,.75))}
+.stage #big img{filter:drop-shadow(0 0 1.5px rgba(255,255,255,.8)) drop-shadow(0 26px 30px rgba(0,0,0,.55)) !important}
 .nav{display:flex;align-items:center;gap:26px;font-size:15px}
 .nav a{text-decoration:none;color:var(--muted)}
 .nav a:hover{color:var(--text)}
@@ -52,7 +54,7 @@ button{font:inherit;color:inherit}
 .shop{display:grid;grid-template-columns:92px minmax(0,1.15fr) minmax(320px,.85fr);gap:18px;align-items:stretch}
 .thumbs{display:flex;flex-direction:column;gap:10px;list-style:none;margin:0;padding:0}
 .thumbs button{display:grid;place-items:center;width:92px;height:92px;padding:8px;border-radius:16px;border:1.5px solid var(--line);background:var(--panel);cursor:pointer;transition:border-color .15s,background .15s}
-.thumbs button svg{height:70px;width:auto}
+.thumbs button svg,.thumbs button img{height:70px;width:auto}
 .thumbs button:hover{background:var(--panel2)}
 .thumbs button[aria-pressed="true"]{border-color:var(--text);background:var(--panel2)}
 
@@ -64,7 +66,7 @@ button{font:inherit;color:inherit}
   background:radial-gradient(closest-side, color-mix(in srgb, var(--c) 55%, #000), rgba(0,0,0,.0) 100%);filter:blur(2px);opacity:.9}
 .stage .ped{position:absolute;left:50%;bottom:11%;width:min(58%,360px);aspect-ratio:6/1;transform:translateX(-50%);border-radius:50%;background:linear-gradient(180deg,#2c2c34,#131317);border:1px solid #3a3a44;z-index:1}
 .stage #big{position:relative;z-index:2;margin-bottom:calc(11% + 14px);height:min(78%,520px);display:grid;place-items:end center}
-.stage #big svg{height:clamp(280px,43vh,460px);width:auto;filter:drop-shadow(0 26px 30px rgba(0,0,0,.55));animation:rise .45s ease both}
+.stage #big svg,.stage #big img{height:clamp(280px,43vh,460px);width:auto;filter:drop-shadow(0 26px 30px rgba(0,0,0,.55));animation:rise .45s ease both}
 @keyframes rise{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
 @media(min-width:981px){.stage{align-self:start;position:sticky;top:16px}}
 .stage .tag{position:absolute;top:18px;left:20px;z-index:3}
@@ -99,9 +101,9 @@ button{font:inherit;color:inherit}
   .thumbs{flex-direction:row;overflow-x:auto;order:2;padding-bottom:4px;scrollbar-width:none}
   .thumbs li{flex:none}
   .thumbs button{width:74px;height:74px}
-  .thumbs button svg{height:54px}
+  .thumbs button svg,.thumbs button img{height:54px}
   .stage{order:1;min-height:420px}
-  .stage #big svg{height:320px}
+  .stage #big svg,.stage #big img{height:320px}
   .buy{order:3}
 }
 
@@ -171,7 +173,7 @@ footer a{color:var(--text);text-underline-offset:4px}
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .btn{transition:none}
-  .stage #big svg{animation:none}
+  .stage #big svg,.stage #big img{animation:none}
 }
 </style>
 </head>
@@ -180,8 +182,7 @@ footer a{color:var(--text);text-underline-offset:4px}
 <header>
   <div class="wrap bar">
     <a class="logo" href="/" aria-label="The Usual Co home">
-      <svg viewBox="0 0 20 30" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="27" rx="4.5" fill="none" stroke="#F5F4EF" stroke-width="3"/><rect x="1.5" y="14" width="17" height="14.5" rx="4" fill="#F5F4EF"/></svg>
-      the usual co.
+      <img src="img/logo.svg" alt="the usual co.">
     </a>
     <nav class="nav" aria-label="Main">
       <a href="#range">Price list</a>
@@ -203,7 +204,7 @@ footer a{color:var(--text);text-underline-offset:4px}
 
       <div class="stage" id="stage">
         <span class="eyebrow tag" id="tag"></span>
-        <span class="cap">Illustration. Printed labels coming soon.</span>
+        <span class="cap">Label preview. Printed labels coming soon.</span>
         <div class="ped" aria-hidden="true"></div>
         <div id="big" aria-hidden="true"></div>
       </div>
@@ -325,23 +326,23 @@ var PRODUCTS = [
   {id:"scented", no:"No.03", kind:"Floor cleaner", name:"Scented Phenyl", size:"5 L can", shape:"can",
    desc:"Everyday floor cleaner in five fragrances. Pick the one your place should smell like.",
    variants:[
-    {v:"Rose", word:"ROSE", price:295, c:"#F25C8A", ink:"#fff"},
-    {v:"Camphor", word:"CAMPHOR", price:290, c:"#1FA67A", ink:"#fff"},
-    {v:"Passionfruit", word:"PASSION", price:385, c:"#7B3FB8", ink:"#FFC93C"},
-    {v:"Fountain Blue", word:"BLUE", price:420, c:"#2F6BFF", ink:"#fff"},
+    {v:"Rose", word:"ROSE", price:295, c:"#F25C8A", ink:"#fff", img:"rose"},
+    {v:"Camphor", word:"CAMPHOR", price:290, c:"#1FA67A", ink:"#fff", img:"classic"},
+    {v:"Passionfruit", word:"PASSION", price:385, c:"#7B3FB8", ink:"#FFC93C", img:"passionfruit"},
+    {v:"Fountain Blue", word:"BLUE", price:420, c:"#2F6BFF", ink:"#fff", img:"blue"},
     {v:"GAP", word:"GAP", price:335, c:"#12A5B5", ink:"#fff"}]},
   {id:"white", no:"No.02", kind:"White phenyl", name:"White Phenyl Floor Cleaner", size:"5 L can", shape:"can",
    desc:"The classic white phenyl for floors, washrooms and drains.",
-   variants:[{word:"PHENYL", price:185, c:"#E9E7DF", ink:"#0B0B0D"}]},
+   variants:[{word:"PHENYL", price:185, c:"#E9E7DF", ink:"#0B0B0D", img:"phenyl"}]},
   {id:"glass", no:"No.01", kind:"Glass and surface cleaner", name:"Glass & Multipurpose Cleaner", size:"500 ml bottle", shape:"spray",
    desc:"For glass, mirrors, counters and steel.",
-   variants:[{word:"GLASS", price:55, c:"#6CC5F0", ink:"#0B0B0D"}]},
+   variants:[{word:"GLASS", price:55, c:"#6CC5F0", ink:"#0B0B0D", img:"glass"}]},
   {id:"dish", no:"No.04", kind:"Dish wash", name:"Dish Wash Liquid", size:"500 ml bottle", shape:"bottle",
    desc:"Dish wash liquid for kitchens that run all day.",
    variants:[{word:"DISH", price:60, c:"#FFD23F", ink:"#0B0B0D"}]},
   {id:"hand", no:"No.05", kind:"Hand wash", name:"Hand Wash", size:"500 ml bottle", shape:"pump",
    desc:"Hand wash for washrooms, pantries and reception desks.",
-   variants:[{word:"HAND", price:60, c:"#FF7A59", ink:"#fff"}]},
+   variants:[{word:"HAND", price:60, c:"#FF7A59", ink:"#fff", img:"hand"}]},
   {id:"car", no:"No.06", kind:"Car shampoo", name:"Car Shampoo", size:"500 ml bottle", shape:"bottle",
    desc:"Foaming shampoo for cars, bikes and fleet vehicles.",
    variants:[{word:"CAR", price:60, c:"#FF9F1C", ink:"#0B0B0D"}]}
@@ -383,6 +384,7 @@ function bottle(shape, c, ink, word, size){
     '</g>' +
     '<rect x="0" y="0" width="300" height="420" fill="url(#' + id + 'g)"/></g>' + hole + '</svg>';
 }
+function art(p, v){ return v.img ? '<img src="img/' + v.img + '.png" alt="">' : bottle(p.shape, v.c, v.ink, v.word, shortSize(p)); }
 function shortSize(p){ return p.size.indexOf("5 L") === 0 ? "5 L" : "500 ml"; }
 
 // ---- State
@@ -396,7 +398,7 @@ function lineName(p, v){ return p.name + (v.v ? ", " + v.v : "") + " (" + p.size
 // ---- Thumbs
 $("thumbs").innerHTML = PRODUCTS.map(function(p, i){
   var v = p.variants[0];
-  return '<li><button type="button" data-i="' + i + '" aria-pressed="false" aria-label="' + esc(p.name) + '">' + bottle(p.shape, v.c, v.ink, v.word, shortSize(p)) + '</button></li>';
+  return '<li><button type="button" data-i="' + i + '" aria-pressed="false" aria-label="' + esc(p.name) + '">' + art(p, v) + '</button></li>';
 }).join("");
 
 // ---- Range list
@@ -431,7 +433,7 @@ var shown = "";
 function render(){
   var p = PRODUCTS[cur], vi = pick[p.id], v = p.variants[vi], k = p.id + ":" + vi;
   document.documentElement.style.setProperty("--c", v.c);
-  if(shown !== k){ $("big").innerHTML = bottle(p.shape, v.c, v.ink, v.word, shortSize(p)); shown = k; }
+  if(shown !== k){ $("big").innerHTML = art(p, v); shown = k; }
   $("tag").textContent = p.no + " · " + p.size;
   $("kind").textContent = p.no + " · " + p.kind;
   $("name").textContent = p.name;
