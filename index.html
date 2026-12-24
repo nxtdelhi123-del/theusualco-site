@@ -153,6 +153,37 @@ figure{margin:0}
 .more p{max-width:44ch;margin-top:14px}
 .more .btn{background:#0B0B0D;color:var(--text)}
 
+/* 3D scroll scene */
+.spin{height:340vh;padding:0;margin-top:clamp(40px,6vw,80px)}
+.pin{position:sticky;top:0;height:100vh;height:100svh;padding-bottom:88px;overflow:hidden;display:grid;align-items:center;
+  background:radial-gradient(55% 50% at 68% 52%, color-mix(in srgb, var(--s,#F25C8A) 34%, transparent), transparent 72%);transition:--s .4s}
+.spin-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:24px;align-items:center;width:100%}
+.spin-text h2{font-size:clamp(44px,7.4vw,112px);letter-spacing:-.045em;line-height:.9;text-transform:uppercase;margin:14px 0 18px;min-height:2.7em}
+.spin-text p{color:var(--muted);font-size:clamp(16px,1.6vw,20px)}
+.spin-text p b{color:var(--text);font-weight:600}
+.dots{display:flex;gap:8px;margin-top:22px}
+.dots i{width:28px;height:4px;border-radius:4px;background:var(--line);transition:background .3s}
+.dots i.on{background:var(--text)}
+.ring-wrap{perspective:1300px;height:min(62vh,560px);--r:clamp(150px,22vw,300px)}
+.ring{position:relative;width:100%;height:100%;transform-style:preserve-3d;will-change:transform}
+.ring img{position:absolute;left:50%;top:50%;height:min(48vh,430px);width:auto;transition:opacity .3s;filter:drop-shadow(0 0 1.5px rgba(255,255,255,.8))}
+@media(max-width:820px){
+  .spin-in{grid-template-columns:1fr;gap:6px}
+  .spin-text h2{min-height:2.8em;margin:10px 0 10px}
+  .ring-wrap{height:44vh}
+  .ring img{height:36vh}
+  .dots{margin-top:12px}
+}
+.spin.flat{height:auto}
+.spin.flat .pin{position:static;height:auto;padding-block:40px}
+.spin.flat .ring-wrap{height:auto;perspective:none}
+.spin.flat .ring{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.spin.flat .ring img{position:static;height:150px;transform:none!important;opacity:1!important}
+
+/* reveal on scroll */
+.rv{opacity:0;transform:perspective(900px) translateY(34px) rotateX(10deg);transform-origin:50% 100%;transition:opacity .6s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+
 /* footer */
 footer{margin-top:clamp(56px,8vw,112px);border-top:1.5px solid var(--line);padding-block:48px 36px}
 footer .big{font-family:var(--display);font-weight:800;font-size:clamp(40px,9vw,128px);letter-spacing:-.045em;line-height:.9}
@@ -238,6 +269,20 @@ footer a{color:var(--text);text-underline-offset:4px}
       <div><b>No forms</b><span>Order in one WhatsApp message</span></div>
     </div>
   </div>
+
+  <section class="spin" id="spin" aria-label="Scented phenyl fragrances">
+    <div class="pin">
+      <div class="wrap spin-in">
+        <div class="spin-text">
+          <span class="eyebrow">No.03 · Scented phenyl · 5 L cans</span>
+          <h2 id="spinline">Floors. Handled.</h2>
+          <p><b id="spinname">Rose</b> · <span id="spinprice">₹295</span> per can, before GST</p>
+          <div class="dots" id="dots" aria-hidden="true"></div>
+        </div>
+        <div class="ring-wrap" aria-hidden="true"><div class="ring" id="ring"></div></div>
+      </div>
+    </div>
+  </section>
 
   <section id="range">
     <div class="wrap">
@@ -497,6 +542,53 @@ if(WHATSAPP){
     a.target = "_blank"; a.rel = "noopener";
   });
 }
+// ---- 3D scroll scene: the five scented cans turn as you scroll.
+(function(){
+  var LINES = ["Floors. Handled.", "The one your mom buys.", "Smells like a holiday.", "Monsoon? What monsoon.", "Same phenyl. Better smell."];
+  var sp = PRODUCTS[0], vs = sp.variants, n = vs.length, step = 360 / n;
+  var spin = $("spin"), ring = $("ring"), pin = spin.querySelector(".pin"), wrap = spin.querySelector(".ring-wrap");
+  ring.innerHTML = vs.map(function(v){ return '<img src="img/' + v.img + '.png" alt="" loading="lazy">'; }).join("");
+  $("dots").innerHTML = vs.map(function(){ return "<i></i>"; }).join("");
+  var imgs = ring.querySelectorAll("img"), dots = $("dots").children, last = -1;
+  var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function show(i){
+    if(i === last) return; last = i;
+    $("spinline").textContent = LINES[i];
+    $("spinname").textContent = vs[i].v;
+    $("spinprice").textContent = rupee(vs[i].price);
+    pin.style.setProperty("--s", vs[i].c);
+    for(var d = 0; d < n; d++) dots[d].classList.toggle("on", d === i);
+  }
+  if(still){ spin.classList.add("flat"); show(0); return; }
+  var ticking = false;
+  function frame(){
+    ticking = false;
+    var r = spin.getBoundingClientRect(), span = r.height - window.innerHeight;
+    var p = Math.max(0, Math.min(1, -r.top / span));
+    var turn = p * (n - 1) * step, R = parseFloat(getComputedStyle(wrap).getPropertyValue("--r")) || wrap.clientWidth * .3;
+    R = Math.min(300, Math.max(150, window.innerWidth * .22));
+    ring.style.transform = "translateZ(" + (-R) + "px) rotateY(" + (-turn) + "deg)";
+    for(var i = 0; i < n; i++){
+      var rel = Math.abs(((i * step - turn) % 360 + 540) % 360 - 180);
+      imgs[i].style.transform = "translate(-50%,-50%) rotateY(" + (i * step) + "deg) translateZ(" + R + "px)";
+      imgs[i].style.opacity = rel < 40 ? 1 : rel < 100 ? .5 : .16;
+    }
+    show(Math.round(p * (n - 1)));
+  }
+  function onScroll(){ if(!ticking){ ticking = true; requestAnimationFrame(frame); } }
+  window.addEventListener("scroll", onScroll, {passive:true});
+  window.addEventListener("resize", onScroll);
+  frame();
+
+  // Sections tilt up into place as they enter the screen.
+  if("IntersectionObserver" in window){
+    var io = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ e.target.classList.add("in"); io.unobserve(e.target); } }); }, {rootMargin:"0px 0px -8% 0px"});
+    document.querySelectorAll(".head, .card, .row, .photo, .more, .strip").forEach(function(el, i){
+      el.classList.add("rv"); el.style.transitionDelay = (i % 4) * 60 + "ms"; io.observe(el);
+    });
+  }
+})();
+
 $("yr").textContent = new Date().getFullYear();
 render();
 </script>
