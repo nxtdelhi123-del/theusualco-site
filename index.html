@@ -9,119 +9,168 @@
 <meta property="og:description" content="Cleaning supplies for Delhi's hotels, restaurants, offices and societies. Build your usual order in 30 seconds.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://theusualco.in/">
-<meta name="theme-color" content="#1B2BFF">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231B2BFF'/%3E%3Ctext x='32' y='45' font-family='Arial,sans-serif' font-weight='900' font-size='40' text-anchor='middle' fill='%23FFE500'%3EU%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0B0B0D">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230B0B0D'/%3E%3Crect x='20' y='12' width='24' height='40' rx='6' fill='none' stroke='%23FFE500' stroke-width='5'/%3E%3Crect x='20' y='32' width='24' height='20' rx='5' fill='%23FFE500'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
-  --blue:#1B2BFF; --navy:#0A1445; --yellow:#FFE500; --pink:#D6006E; --mint:#9DF5CF; --white:#fff;
-  --muted:#4a5280; --line:#d9dcf0;
+  --bg:#0B0B0D; --panel:#141418; --panel2:#1B1B21; --line:#2A2A32; --text:#F5F4EF; --muted:#A5A5B0;
+  --yellow:#FFE500; --c:#F25C8A; --ink:#fff;
   --display:"Bricolage Grotesque","Arial Black",system-ui,sans-serif;
   --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --pad:clamp(18px,5vw,64px);
+  --pad:clamp(18px,4.5vw,56px);
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;font-family:var(--body);color:var(--navy);background:var(--white);font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:84px}
-h1,h2,h3{font-family:var(--display);font-weight:800;line-height:.98;letter-spacing:-.025em;margin:0;text-wrap:balance}
+html{scroll-behavior:smooth;background:var(--bg)}
+body{margin:0;font-family:var(--body);color:var(--text);background:var(--bg);font-size:17px;line-height:1.5;-webkit-font-smoothing:antialiased;padding-bottom:88px}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1;letter-spacing:-.025em;margin:0;text-wrap:balance}
 p{margin:0;text-wrap:pretty}
 a{color:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding-inline:var(--pad)}
-:focus-visible{outline:3px solid var(--pink);outline-offset:3px;border-radius:6px}
+button{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:var(--pad)}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px;border-radius:8px}
+.eyebrow{font-size:13px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 
 /* header */
-header{background:var(--blue);color:var(--white)}
-.bar{display:flex;align-items:center;justify-content:space-between;padding-block:18px}
-.logo{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.02em;text-decoration:none}
-.logo span{color:var(--yellow)}
-.bar a.mail{font-size:15px;text-underline-offset:4px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:18px}
+.logo{display:inline-flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.02em;text-decoration:none}
+.logo svg{width:20px;height:30px;flex:none}
+.nav{display:flex;align-items:center;gap:26px;font-size:15px}
+.nav a{text-decoration:none;color:var(--muted)}
+.nav a:hover{color:var(--text)}
+.nav a.pill{color:var(--bg);background:var(--text);padding:9px 18px;border-radius:999px;font-weight:600}
+@media(max-width:720px){.nav a:not(.pill){display:none}}
 
 /* hero */
-.hero{background:var(--blue);color:var(--white);overflow:hidden}
-.hero .wrap{padding-block:clamp(48px,11vw,130px) clamp(40px,7vw,80px)}
-.hero h1{font-size:clamp(58px,15.5vw,210px);letter-spacing:-.045em;line-height:.86}
-.hero h1 em{font-style:normal;color:var(--yellow);display:inline-block}
-.hero p{max-width:34ch;font-size:clamp(18px,2.2vw,23px);margin-top:28px}
-.cta{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin-top:30px}
-.btn{display:inline-flex;align-items:center;gap:10px;min-height:54px;padding:0 28px;border-radius:999px;border:0;font:600 17px var(--body);text-decoration:none;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease}
-.btn:hover{transform:translateY(-2px)}
-.btn:active{transform:translateY(0) scale(.98)}
-.btn-yellow{background:var(--yellow);color:var(--navy);box-shadow:0 6px 0 var(--navy)}
-.btn-blue{background:var(--blue);color:var(--white);box-shadow:0 6px 0 var(--navy)}
-.btn-navy{background:var(--navy);color:var(--white)}
-.textlink{font-weight:500;text-underline-offset:5px}
+.intro{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px 40px;padding-block:clamp(18px,4vw,44px) clamp(18px,3vw,34px)}
+.intro h1{font-size:clamp(42px,6.2vw,88px);letter-spacing:-.045em;line-height:.9}
+.intro h1 em{font-style:normal;color:var(--yellow)}
+.intro p{max-width:36ch;color:var(--muted);font-size:clamp(16px,1.6vw,19px)}
 
-/* ticker */
-.ticker{background:var(--yellow);color:var(--navy);border-block:3px solid var(--navy);overflow:hidden;white-space:nowrap}
-.ticker div{display:inline-block;padding-block:12px;font-family:var(--display);font-weight:800;font-size:clamp(18px,2.6vw,28px);animation:slide 28s linear infinite}
-.ticker span{margin-inline:18px}
-.ticker i{font-style:normal;color:var(--pink)}
-@keyframes slide{to{transform:translateX(-50%)}}
+.shop{display:grid;grid-template-columns:92px minmax(0,1.15fr) minmax(320px,.85fr);gap:18px;align-items:stretch}
+.thumbs{display:flex;flex-direction:column;gap:10px;list-style:none;margin:0;padding:0}
+.thumbs button{display:grid;place-items:center;width:92px;height:92px;padding:8px;border-radius:16px;border:1.5px solid var(--line);background:var(--panel);cursor:pointer;transition:border-color .15s,background .15s}
+.thumbs button svg{height:70px;width:auto}
+.thumbs button:hover{background:var(--panel2)}
+.thumbs button[aria-pressed="true"]{border-color:var(--text);background:var(--panel2)}
 
-/* sections */
-section{padding-block:clamp(56px,8vw,110px)}
-.head{display:flex;flex-wrap:wrap;gap:14px 40px;align-items:flex-end;justify-content:space-between;margin-bottom:clamp(24px,4vw,44px)}
-.head h2{font-size:clamp(40px,7vw,88px)}
-.head p{max-width:36ch;color:var(--muted)}
+.stage{position:relative;border-radius:28px;border:1.5px solid var(--line);overflow:hidden;min-height:clamp(380px,56vh,600px);display:grid;place-items:end center;
+  background:
+    radial-gradient(60% 55% at 50% 58%, color-mix(in srgb, var(--c) 46%, transparent), transparent 72%),
+    linear-gradient(180deg,#17171c,#0e0e11)}
+.stage::after{content:"";position:absolute;left:50%;bottom:9%;width:min(62%,380px);aspect-ratio:5/1;transform:translateX(-50%);border-radius:50%;
+  background:radial-gradient(closest-side, color-mix(in srgb, var(--c) 55%, #000), rgba(0,0,0,.0) 100%);filter:blur(2px);opacity:.9}
+.stage .ped{position:absolute;left:50%;bottom:11%;width:min(58%,360px);aspect-ratio:6/1;transform:translateX(-50%);border-radius:50%;background:linear-gradient(180deg,#2c2c34,#131317);border:1px solid #3a3a44;z-index:1}
+.stage #big{position:relative;z-index:2;margin-bottom:calc(11% + 14px);height:min(78%,520px);display:grid;place-items:end center}
+.stage #big svg{height:clamp(280px,43vh,460px);width:auto;filter:drop-shadow(0 26px 30px rgba(0,0,0,.55));animation:rise .45s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+.stage .tag{position:absolute;top:18px;left:20px;z-index:3}
+.stage .cap{position:absolute;left:0;right:0;bottom:12px;text-align:center;z-index:3;font-size:12px;color:var(--muted)}
 
-/* menu */
-.menu{list-style:none;margin:0;padding:0;border-bottom:2px solid var(--navy)}
-.item{display:grid;grid-template-columns:1fr auto auto;gap:10px 22px;align-items:center;padding-block:clamp(16px,2.4vw,26px);border-top:2px solid var(--navy)}
-.item h3{font-size:clamp(24px,4.2vw,50px)}
-.meta{font-size:15px;color:var(--muted);margin-top:6px}
-.meta select{font:500 15px var(--body);color:var(--navy);background:var(--white);border:2px solid var(--navy);border-radius:10px;padding:7px 10px;margin-top:4px;max-width:100%}
-.price{font-family:var(--display);font-weight:800;font-size:clamp(22px,3.4vw,40px);color:var(--blue);white-space:nowrap}
-.qty{display:inline-flex;align-items:center;border:2px solid var(--navy);border-radius:999px;overflow:hidden;background:var(--white)}
-.qty button{width:44px;height:44px;border:0;background:transparent;font:600 22px var(--body);color:var(--navy);cursor:pointer}
-.qty button:hover{background:var(--yellow)}
+.buy{border-radius:28px;border:1.5px solid var(--line);background:var(--panel);padding:clamp(22px,2.6vw,34px);display:flex;flex-direction:column;gap:16px}
+.buy h2{font-size:clamp(34px,3.6vw,52px);letter-spacing:-.035em}
+.buy .desc{color:var(--muted)}
+.buy .price{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px}
+.buy .price strong{font-family:var(--display);font-weight:800;font-size:clamp(40px,4.4vw,58px);letter-spacing:-.03em;line-height:1}
+.buy .price span{color:var(--muted);font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-size:15px;font-weight:500}
+.chips button i{width:12px;height:12px;border-radius:50%;background:var(--dot)}
+.chips button[aria-pressed="true"]{border-color:var(--text);background:var(--panel2)}
+.act{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.qty{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:999px;background:var(--bg)}
+.qty button{width:46px;height:50px;border:0;background:transparent;font-size:22px;font-weight:600;cursor:pointer;border-radius:999px}
+.qty button:hover{background:var(--panel2)}
 .qty output{min-width:30px;text-align:center;font-weight:600}
-.item.on{background:linear-gradient(90deg,#fffbd1,transparent 70%)}
-.note{margin-top:16px;font-size:15px;color:var(--muted)}
-@media(max-width:640px){
-  .item{grid-template-columns:1fr auto}
-  .item .info{grid-column:1 / -1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:0 26px;border-radius:999px;border:0;font:600 17px var(--body);text-decoration:none;cursor:pointer;transition:transform .15s ease}
+.btn:hover{transform:translateY(-2px)}
+.btn:active{transform:scale(.98)}
+.btn-main{background:var(--yellow);color:#0B0B0D;flex:1 1 180px}
+.btn-ghost{border:1.5px solid var(--line);background:transparent;color:var(--text)}
+.facts{list-style:none;margin:4px 0 0;padding:16px 0 0;border-top:1.5px solid var(--line);display:grid;gap:9px;font-size:15px;color:var(--muted)}
+.facts li{display:flex;gap:10px;align-items:flex-start}
+.facts li::before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;background:var(--yellow) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 18 18'%3E%3Cpath d='M5 9.4l2.6 2.6L13 6.6' fill='none' stroke='%230B0B0D' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px}
+
+@media(max-width:980px){
+  .shop{grid-template-columns:1fr}
+  .thumbs{flex-direction:row;overflow-x:auto;order:2;padding-bottom:4px;scrollbar-width:none}
+  .thumbs li{flex:none}
+  .thumbs button{width:74px;height:74px}
+  .thumbs button svg{height:54px}
+  .stage{order:1;min-height:420px}
+  .stage #big svg{height:320px}
+  .buy{order:3}
 }
 
-/* who */
-.who{background:var(--yellow)}
-.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:28px 34px}
-.grid4 h3{font-size:clamp(28px,3.4vw,40px);margin-bottom:8px}
-.grid4 div{border-top:3px solid var(--navy);padding-top:14px}
+/* strip */
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:18px;border:1.5px solid var(--line);border-radius:22px;overflow:hidden}
+.strip div{padding:18px 20px;border-left:1.5px solid var(--line)}
+.strip div:first-child{border-left:0}
+.strip b{display:block;font-family:var(--display);font-weight:800;font-size:20px;letter-spacing:-.01em}
+.strip span{font-size:14px;color:var(--muted)}
+@media(max-width:820px){.strip{grid-template-columns:1fr 1fr}.strip div:nth-child(3){border-left:0}.strip div:nth-child(n+3){border-top:1.5px solid var(--line)}}
 
-/* steps */
-.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:30px;list-style:none;margin:0;padding:0}
-.steps li{border-top:3px solid var(--navy);padding-top:14px}
-.steps b{display:block;font-family:var(--display);font-weight:800;font-size:72px;line-height:1;color:var(--pink)}
-.steps h3{font-size:30px;margin:8px 0}
-.steps p{color:var(--muted)}
+/* sections */
+section{padding-block:clamp(56px,8vw,112px) 0}
+.head{display:flex;flex-wrap:wrap;gap:12px 40px;align-items:flex-end;justify-content:space-between;margin-bottom:clamp(22px,3.4vw,40px)}
+.head h2{font-size:clamp(36px,6vw,76px);letter-spacing:-.04em}
+.head p{max-width:38ch;color:var(--muted)}
 
-/* supplies */
-.more{background:var(--mint)}
-.more h2{font-size:clamp(38px,6.4vw,80px);max-width:16ch}
-.more p{max-width:44ch;font-size:19px;margin-top:20px}
+/* range */
+.range{list-style:none;margin:0;padding:0;border-bottom:1.5px solid var(--line)}
+.row{display:grid;grid-template-columns:auto 1fr auto auto;gap:10px 20px;align-items:center;padding:16px 12px;border-top:1.5px solid var(--line);border-radius:0}
+.row .dot{width:16px;height:16px;border-radius:50%;background:var(--dot);box-shadow:0 0 0 4px color-mix(in srgb,var(--dot) 25%,transparent)}
+.row h3{font-size:clamp(20px,2.4vw,28px);letter-spacing:-.02em;line-height:1.1}
+.row small{display:block;font:400 14px var(--body);color:var(--muted);letter-spacing:0;margin-top:3px}
+.row .p{font-family:var(--display);font-weight:800;font-size:clamp(20px,2.4vw,28px);white-space:nowrap}
+.row.on{background:linear-gradient(90deg,color-mix(in srgb,var(--dot) 20%,transparent),transparent 75%)}
+.row .qty button{width:42px;height:44px}
+.note{margin-top:14px;font-size:14px;color:var(--muted)}
+@media(max-width:600px){.row{grid-template-columns:auto 1fr auto;padding-inline:4px}.row .p{grid-column:2;grid-row:2;font-size:18px}.row .qty{grid-column:3;grid-row:1 / span 2}}
+
+/* photo */
+.photo{position:relative;border-radius:28px;overflow:hidden;border:1.5px solid var(--line)}
+.photo img{display:block;width:100%;height:auto;aspect-ratio:1540/490;object-fit:cover}
+@media(max-width:700px){.photo img{aspect-ratio:4/3}}
+.photo figcaption{position:absolute;inset:auto 0 0 0;padding:60px 22px 18px;background:linear-gradient(transparent,rgba(0,0,0,.78));font-size:15px}
+figure{margin:0}
+
+/* who + steps */
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.card{border:1.5px solid var(--line);background:var(--panel);border-radius:22px;padding:24px}
+.card h3{font-size:28px;margin-bottom:8px}
+.card p{color:var(--muted)}
+.card b{display:block;font-family:var(--display);font-weight:800;font-size:54px;line-height:1;color:var(--yellow);margin-bottom:14px}
+
+/* more */
+.more{border-radius:28px;background:var(--yellow);color:#0B0B0D;padding:clamp(28px,5vw,64px);display:flex;flex-wrap:wrap;gap:24px 40px;align-items:flex-end;justify-content:space-between}
+.more h2{font-size:clamp(32px,5vw,64px);letter-spacing:-.04em;max-width:16ch}
+.more p{max-width:44ch;margin-top:14px}
+.more .btn{background:#0B0B0D;color:var(--text)}
 
 /* footer */
-footer{background:var(--navy);color:var(--white);padding-block:54px 40px}
-footer .big{font-family:var(--display);font-weight:800;font-size:clamp(34px,7vw,90px);letter-spacing:-.035em;line-height:.95}
+footer{margin-top:clamp(56px,8vw,112px);border-top:1.5px solid var(--line);padding-block:48px 36px}
+footer .big{font-family:var(--display);font-weight:800;font-size:clamp(40px,9vw,128px);letter-spacing:-.045em;line-height:.9}
 footer .big span{color:var(--yellow)}
-footer .row{display:flex;flex-wrap:wrap;gap:10px 30px;justify-content:space-between;margin-top:34px;font-size:15px;color:#c9cdea}
-footer a{color:var(--white);text-underline-offset:4px}
+footer .rowf{display:flex;flex-wrap:wrap;gap:10px 30px;justify-content:space-between;margin-top:30px;font-size:15px;color:var(--muted)}
+footer a{color:var(--text);text-underline-offset:4px}
 
 /* sticky order bar */
-.orderbar{position:fixed;inset:auto 0 0 0;z-index:20;background:var(--navy);color:var(--white);border-top:3px solid var(--yellow)}
+.orderbar{position:fixed;inset:auto 0 0 0;z-index:20;background:rgba(15,15,18,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1.5px solid var(--line)}
 .orderbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:14px;padding-block:12px}
 .orderbar .sum{line-height:1.25;min-width:0}
-.orderbar .sum strong{display:block;font-family:var(--display);font-weight:800;font-size:22px}
-.orderbar .sum small{font-size:13px;color:#c9cdea}
-.orderbar .btn{min-height:48px;padding:0 22px;box-shadow:none;font-size:16px;white-space:nowrap}
-.orderbar .btn[aria-disabled="true"]{opacity:.55}
+.orderbar .sum strong{display:block;font-family:var(--display);font-weight:800;font-size:21px}
+.orderbar .sum small{font-size:13px;color:var(--muted)}
+.orderbar .btn{min-height:48px;padding:0 22px;font-size:16px;white-space:nowrap;flex:none;background:#25D366;color:#06270f}
+.orderbar .btn[aria-disabled="true"]{background:var(--panel2);color:var(--muted)}
+@media(max-width:520px){.orderbar .sum strong{font-size:17px}.orderbar .btn{padding:0 18px}}
 
 @media (prefers-reduced-motion:reduce){
-  .ticker div{animation:none}
   html{scroll-behavior:auto}
   .btn{transition:none}
+  .stage #big svg{animation:none}
 }
 </style>
 </head>
@@ -129,70 +178,116 @@ footer a{color:var(--white);text-underline-offset:4px}
 
 <header>
   <div class="wrap bar">
-    <a class="logo" href="/">the usual co<span>.</span></a>
-    <a class="mail" href="mailto:support@theusualco.in">support@theusualco.in</a>
+    <a class="logo" href="/" aria-label="The Usual Co home">
+      <svg viewBox="0 0 20 30" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="27" rx="4.5" fill="none" stroke="#F5F4EF" stroke-width="3"/><rect x="1.5" y="14" width="17" height="14.5" rx="4" fill="#F5F4EF"/></svg>
+      the usual co.
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#range">Price list</a>
+      <a href="#how">How it works</a>
+      <a class="pill js-chat" href="mailto:support@theusualco.in">Message us</a>
+    </nav>
   </div>
 </header>
 
 <main>
-  <div class="hero">
-    <div class="wrap">
+  <div class="wrap">
+    <div class="intro">
       <h1>The usual, <em>please.</em></h1>
       <p>Cleaning supplies for Delhi's hotels, restaurants, offices and societies. Tell us once, then just reorder the usual.</p>
-      <div class="cta">
-        <a class="btn btn-yellow" href="#menu">Build my usual</a>
-        <a class="textlink js-chat" href="mailto:support@theusualco.in">or just message us</a>
+    </div>
+
+    <div class="shop" id="shop">
+      <ul class="thumbs" id="thumbs" aria-label="Choose a product"></ul>
+
+      <div class="stage" id="stage">
+        <span class="eyebrow tag" id="tag"></span>
+        <span class="cap">Illustration. Printed labels coming soon.</span>
+        <div class="ped" aria-hidden="true"></div>
+        <div id="big" aria-hidden="true"></div>
+      </div>
+
+      <div class="buy" aria-live="polite">
+        <span class="eyebrow" id="kind"></span>
+        <h2 id="name"></h2>
+        <p class="desc" id="desc"></p>
+        <div class="price"><strong id="price"></strong><span id="unit"></span></div>
+        <div class="chips" id="chips" role="group" aria-label="Fragrance"></div>
+        <div class="act">
+          <div class="qty">
+            <button type="button" id="minus" aria-label="One less">−</button>
+            <output id="q">0</output>
+            <button type="button" id="plus" aria-label="One more">+</button>
+          </div>
+          <button type="button" class="btn btn-main" id="add">Add to my usual</button>
+        </div>
+        <ul class="facts">
+          <li>Free delivery in Dwarka, on a fixed day</li>
+          <li>Everything on one GST bill</li>
+          <li>Ordering 50 or more? Ask for the big-order rate</li>
+        </ul>
       </div>
     </div>
-  </div>
 
-  <div class="ticker" aria-hidden="true">
-    <div>
-      <span>Phenyl</span><i>✳</i><span>Glass cleaner</span><i>✳</i><span>Dish wash</span><i>✳</i><span>Hand wash</span><i>✳</i><span>Car shampoo</span><i>✳</i><span>One GST bill</span><i>✳</i><span>Free delivery in Dwarka</span><i>✳</i>
-      <span>Phenyl</span><i>✳</i><span>Glass cleaner</span><i>✳</i><span>Dish wash</span><i>✳</i><span>Hand wash</span><i>✳</i><span>Car shampoo</span><i>✳</i><span>One GST bill</span><i>✳</i><span>Free delivery in Dwarka</span><i>✳</i>
+    <div class="strip">
+      <div><b>Made by us</b><span>Six liquids, mixed in Delhi</span></div>
+      <div><b>Bulk prices</b><span>Per bottle, before GST</span></div>
+      <div><b>Free delivery</b><span>Across Dwarka</span></div>
+      <div><b>No forms</b><span>Order in one WhatsApp message</span></div>
     </div>
   </div>
 
-  <section id="menu">
+  <section id="range">
     <div class="wrap">
       <div class="head">
-        <h2>On the menu</h2>
-        <p>Six liquids we make ourselves. Tap plus to add bottles, then send the order in one message.</p>
+        <h2>The whole range</h2>
+        <p>Tap plus to add bottles, then send the order in one message.</p>
       </div>
-      <ul class="menu" id="list"></ul>
+      <ul class="range" id="list"></ul>
       <p class="note">Bulk prices per bottle, before GST. Ordering 50 or more bottles? Ask us for the big-order rate.</p>
     </div>
   </section>
 
-  <section class="who">
+  <section>
+    <div class="wrap">
+      <figure class="photo">
+        <img src="batch.jpg" width="1540" height="490" loading="lazy" alt="Rows of freshly filled 5 litre cans of yellow, pink and white floor cleaner">
+        <figcaption>A fresh batch of our 5 L cans, filled and waiting for their labels.</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <section>
     <div class="wrap">
       <div class="head"><h2>Who orders the usual</h2></div>
       <div class="grid4">
-        <div><h3>Hotels</h3><p>Phenyl, glass cleaner and hand wash for rooms, lobbies and washrooms.</p></div>
-        <div><h3>Restaurants</h3><p>Dish wash that handles a full service, and floors that stay fresh.</p></div>
-        <div><h3>Offices</h3><p>One monthly order for the pantry, washrooms and common areas.</p></div>
-        <div><h3>Societies</h3><p>Bulk cans for corridors, lifts, parking and the clubhouse.</p></div>
+        <div class="card"><h3>Hotels</h3><p>Phenyl, glass cleaner and hand wash for rooms, lobbies and washrooms.</p></div>
+        <div class="card"><h3>Restaurants</h3><p>Dish wash that handles a full service, and floors that stay fresh.</p></div>
+        <div class="card"><h3>Offices</h3><p>One monthly order for the pantry, washrooms and common areas.</p></div>
+        <div class="card"><h3>Societies</h3><p>Bulk cans for corridors, lifts, parking and the clubhouse.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="head"><h2>How it works</h2></div>
+      <div class="grid4">
+        <div class="card"><b aria-hidden="true">1</b><h3>Send your list</h3><p>Build it above or just type it out. No forms, no app.</p></div>
+        <div class="card"><b aria-hidden="true">2</b><h3>One GST bill</h3><p>Everything you ordered on a single GST invoice.</p></div>
+        <div class="card"><b aria-hidden="true">3</b><h3>Free delivery in Dwarka</h3><p>To your door on a fixed day, then repeated every month.</p></div>
       </div>
     </div>
   </section>
 
   <section>
     <div class="wrap">
-      <div class="head"><h2>How it works</h2></div>
-      <ol class="steps">
-        <li><b aria-hidden="true">1</b><h3>Send your list</h3><p>Build it above or just type it out. No forms, no app.</p></li>
-        <li><b aria-hidden="true">2</b><h3>One GST bill</h3><p>Everything you ordered on a single GST invoice.</p></li>
-        <li><b aria-hidden="true">3</b><h3>Free delivery in Dwarka</h3><p>To your door on a fixed day, then repeated every month.</p></li>
-      </ol>
-    </div>
-  </section>
-
-  <section class="more">
-    <div class="wrap">
-      <h2>Need tissue, garbage bags or mops too?</h2>
-      <p>We also supply everyday housekeeping items along with our liquids. Ask for the full list and a quote for your place.</p>
-      <div class="cta">
-        <a class="btn btn-blue js-chat" href="mailto:support@theusualco.in?subject=Housekeeping%20supplies%20quote">Ask for a quote</a>
+      <div class="more">
+        <div>
+          <h2>Need tissue, garbage bags or mops too?</h2>
+          <p>We also supply everyday housekeeping items along with our liquids. Ask for the full list and a quote for your place.</p>
+        </div>
+        <a class="btn js-chat" data-msg="Hi The Usual Co, please send me your housekeeping supplies list and a quote." href="mailto:support@theusualco.in?subject=Housekeeping%20supplies%20quote">Ask for a quote</a>
       </div>
     </div>
   </section>
@@ -201,7 +296,7 @@ footer a{color:var(--white);text-underline-offset:4px}
 <footer>
   <div class="wrap">
     <div class="big">Same again<span>?</span></div>
-    <div class="row">
+    <div class="rowf">
       <span>The Usual Co, Dwarka, New Delhi</span>
       <a href="mailto:support@theusualco.in">support@theusualco.in</a>
       <span>© <span id="yr">2026</span> The Usual Co</span>
@@ -213,67 +308,115 @@ footer a{color:var(--white);text-underline-offset:4px}
   <div class="wrap">
     <div class="sum" aria-live="polite">
       <strong id="total">Your usual is empty</strong>
-      <small id="count">Add bottles from the menu</small>
+      <small id="count">Add bottles to start your order</small>
     </div>
-    <a class="btn btn-yellow" id="send" href="#menu" aria-disabled="true">Build my usual</a>
+    <a class="btn" id="send" href="#shop" aria-disabled="true">Build my usual</a>
   </div>
 </div>
 
 <script>
-// ---- Settings: put the WhatsApp number here, with country code and no spaces (example "919812345678").
+// ---- Settings: WhatsApp number with country code and no spaces.
 var WHATSAPP = "918920495489";
 var EMAIL = "support@theusualco.in";
 
+// Each product has one or more variants. c = label colour, ink = label text colour.
 var PRODUCTS = [
-  {id:"glass", name:"Glass & Multipurpose Cleaner", size:"500 ml bottle", price:55},
-  {id:"scented", name:"Scented Phenyl", size:"5 L can", options:[
-    ["Rose",295],["Camphor",290],["Passionfruit",385],["Fountain Blue",420],["GAP",335]]},
-  {id:"white", name:"White Phenyl Floor Cleaner", size:"5 L can", price:185},
-  {id:"dish", name:"Dish Wash Liquid", size:"500 ml bottle", price:60},
-  {id:"hand", name:"Hand Wash", size:"500 ml bottle", price:60},
-  {id:"car", name:"Car Shampoo", size:"500 ml bottle", price:60}
+  {id:"scented", no:"No.03", kind:"Floor cleaner", name:"Scented Phenyl", size:"5 L can", shape:"can",
+   desc:"Everyday floor cleaner in five fragrances. Pick the one your place should smell like.",
+   variants:[
+    {v:"Rose", word:"ROSE", price:295, c:"#F25C8A", ink:"#fff"},
+    {v:"Camphor", word:"CAMPHOR", price:290, c:"#1FA67A", ink:"#fff"},
+    {v:"Passionfruit", word:"PASSION", price:385, c:"#7B3FB8", ink:"#FFC93C"},
+    {v:"Fountain Blue", word:"BLUE", price:420, c:"#2F6BFF", ink:"#fff"},
+    {v:"GAP", word:"GAP", price:335, c:"#12A5B5", ink:"#fff"}]},
+  {id:"white", no:"No.02", kind:"White phenyl", name:"White Phenyl Floor Cleaner", size:"5 L can", shape:"can",
+   desc:"The classic white phenyl for floors, washrooms and drains.",
+   variants:[{word:"PHENYL", price:185, c:"#E9E7DF", ink:"#0B0B0D"}]},
+  {id:"glass", no:"No.01", kind:"Glass and surface cleaner", name:"Glass & Multipurpose Cleaner", size:"500 ml bottle", shape:"spray",
+   desc:"For glass, mirrors, counters and steel.",
+   variants:[{word:"GLASS", price:55, c:"#6CC5F0", ink:"#0B0B0D"}]},
+  {id:"dish", no:"No.04", kind:"Dish wash", name:"Dish Wash Liquid", size:"500 ml bottle", shape:"bottle",
+   desc:"Dish wash liquid for kitchens that run all day.",
+   variants:[{word:"DISH", price:60, c:"#FFD23F", ink:"#0B0B0D"}]},
+  {id:"hand", no:"No.05", kind:"Hand wash", name:"Hand Wash", size:"500 ml bottle", shape:"pump",
+   desc:"Hand wash for washrooms, pantries and reception desks.",
+   variants:[{word:"HAND", price:60, c:"#FF7A59", ink:"#fff"}]},
+  {id:"car", no:"No.06", kind:"Car shampoo", name:"Car Shampoo", size:"500 ml bottle", shape:"bottle",
+   desc:"Foaming shampoo for cars, bikes and fleet vehicles.",
+   variants:[{word:"CAR", price:60, c:"#FF9F1C", ink:"#0B0B0D"}]}
 ];
 
-var qty = {};
-var list = document.getElementById("list");
-function rupee(n){ return "₹" + n.toLocaleString("en-IN"); }
-function priceOf(p){
-  if(!p.options) return p.price;
-  var s = document.getElementById("opt-" + p.id);
-  return p.options[s ? s.selectedIndex : 0][1];
-}
-function labelOf(p){
-  if(!p.options) return p.name + " (" + p.size + ")";
-  var s = document.getElementById("opt-" + p.id);
-  return p.name + ", " + p.options[s.selectedIndex][0] + " (" + p.size + ")";
-}
-
-PRODUCTS.forEach(function(p){
-  qty[p.id] = 0;
-  var li = document.createElement("li");
-  li.className = "item"; li.id = "row-" + p.id;
-  var opts = "";
-  if(p.options){
-    opts = '<br><label>Fragrance <select id="opt-' + p.id + '">' + p.options.map(function(o){
-      return "<option>" + o[0] + " · " + rupee(o[1]) + "</option>"; }).join("") + "</select></label>";
+// ---- Bottle drawings
+var uid = 0;
+function bottle(shape, c, ink, word, size){
+  var id = "k" + (++uid), body, top = "", hole = "", lab, fs, liquidY;
+  var white = "#F7F6F1", edge = "#D8D6CC";
+  if(shape === "can"){
+    body = "M40 172 V386 Q40 406 60 406 H240 Q260 406 260 386 V172 L236 142 V112 H186 V142 H176 V106 Q176 90 160 90 H66 Q50 90 50 106 V152 Z";
+    hole = '<rect x="70" y="108" width="86" height="26" rx="13" fill="#0e0e11" />';
+    top = '<rect x="180" y="72" width="62" height="42" rx="6" fill="' + c + '"/><path d="M190 76v34M200 76v34M211 76v34M222 76v34M232 76v34" stroke="rgba(0,0,0,.22)" stroke-width="2"/>';
+    lab = {x:58, y:206, w:184, h:182}; fs = 62; liquidY = 190;
+  } else {
+    body = "M124 96 V118 Q124 140 96 164 Q76 182 76 208 V386 Q76 406 96 406 H204 Q224 406 224 386 V208 Q224 182 204 164 Q176 140 176 118 V96 Z";
+    if(shape === "spray"){
+      top = '<path d="M118 22 H196 L222 48 H178 V66 H118 Z" fill="' + c + '"/><rect x="112" y="64" width="76" height="34" rx="6" fill="#2a2a30"/><path d="M178 50 L206 84" stroke="' + c + '" stroke-width="9" stroke-linecap="round"/>';
+    } else if(shape === "pump"){
+      body = "M112 110 Q84 116 84 150 V386 Q84 406 104 406 H196 Q216 406 216 386 V150 Q216 116 188 110 Z";
+      top = '<path d="M136 28 H212 V42 H164 V70 H136 Z" fill="' + c + '"/><rect x="128" y="68" width="44" height="44" rx="5" fill="' + c + '"/><rect x="128" y="96" width="44" height="6" fill="rgba(0,0,0,.2)"/>';
+    } else {
+      top = '<rect x="118" y="46" width="64" height="52" rx="7" fill="' + c + '"/>';
+    }
+    lab = shape === "pump" ? {x:92, y:196, w:116, h:190} : {x:84, y:216, w:132, h:172}; fs = 46; liquidY = 196;
   }
-  li.innerHTML =
-    '<div class="info"><h3>' + p.name.replace("&","&amp;") + '</h3><div class="meta">' + p.size + opts + '</div></div>' +
-    '<div class="price" id="price-' + p.id + '">' + rupee(p.options ? p.options[0][1] : p.price) + '</div>' +
-    '<div class="qty"><button type="button" data-id="' + p.id + '" data-d="-1" aria-label="One less ' + p.name + '">−</button>' +
-    '<output id="q-' + p.id + '" aria-label="Bottles of ' + p.name + '">0</output>' +
-    '<button type="button" data-id="' + p.id + '" data-d="1" aria-label="One more ' + p.name + '">+</button></div>';
-  list.appendChild(li);
-});
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" role="img" aria-label="' + word + ' bottle">' +
+    '<defs><clipPath id="' + id + 'b"><path d="' + body + '"/></clipPath><clipPath id="' + id + 'l"><rect x="' + lab.x + '" y="' + lab.y + '" width="' + lab.w + '" height="' + lab.h + '"/></clipPath>' +
+    '<linearGradient id="' + id + 'g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity=".0"/><stop offset=".16" stop-color="#fff" stop-opacity=".55"/><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".16"/></linearGradient></defs>' +
+    top +
+    '<path d="' + body + '" fill="' + white + '" stroke="' + edge + '" stroke-width="2"/>' +
+    '<g clip-path="url(#' + id + 'b)"><rect x="0" y="' + liquidY + '" width="300" height="240" fill="' + c + '" opacity=".38"/>' +
+    '<rect x="' + lab.x + '" y="' + lab.y + '" width="' + lab.w + '" height="' + lab.h + '" fill="' + c + '"/>' +
+    '<g clip-path="url(#' + id + 'l)" fill="' + ink + '" font-family="Bricolage Grotesque,Arial Black,sans-serif" font-weight="800">' +
+      '<text x="' + (lab.x + 10) + '" y="' + (lab.y + 22) + '" font-size="11" letter-spacing="-.2">the usual co.</text>' +
+      '<text x="' + (lab.x + 6) + '" y="' + (lab.y + lab.h * .62) + '" font-size="' + fs + '" letter-spacing="-3" opacity=".96">' + word + '</text>' +
+      '<text x="' + (lab.x + lab.w - 10) + '" y="' + (lab.y + lab.h - 12) + '" font-size="15" text-anchor="end">' + size + '</text>' +
+    '</g>' +
+    '<rect x="0" y="0" width="300" height="420" fill="url(#' + id + 'g)"/></g>' + hole + '</svg>';
+}
+function shortSize(p){ return p.size.indexOf("5 L") === 0 ? "5 L" : "500 ml"; }
+
+// ---- State
+var cur = 0, pick = {}, qty = {};
+PRODUCTS.forEach(function(p){ pick[p.id] = 0; p.variants.forEach(function(v, i){ qty[p.id + ":" + i] = 0; }); });
+function rupee(n){ return "₹" + n.toLocaleString("en-IN"); }
+function $(id){ return document.getElementById(id); }
+function esc(s){ return s.replace(/&/g, "&amp;"); }
+function lineName(p, v){ return p.name + (v.v ? ", " + v.v : "") + " (" + p.size + ")"; }
+
+// ---- Thumbs
+$("thumbs").innerHTML = PRODUCTS.map(function(p, i){
+  var v = p.variants[0];
+  return '<li><button type="button" data-i="' + i + '" aria-pressed="false" aria-label="' + esc(p.name) + '">' + bottle(p.shape, v.c, v.ink, v.word, shortSize(p)) + '</button></li>';
+}).join("");
+
+// ---- Range list
+$("list").innerHTML = PRODUCTS.map(function(p, pi){
+  return p.variants.map(function(v, vi){
+    var k = p.id + ":" + vi;
+    return '<li class="row" id="row-' + k + '" style="--dot:' + v.c + '"><span class="dot" aria-hidden="true"></span>' +
+      '<div><h3>' + esc(p.name) + (v.v ? " · " + v.v : "") + '<small>' + p.size + '</small></h3></div>' +
+      '<div class="p">' + rupee(v.price) + '</div>' +
+      '<div class="qty"><button type="button" data-k="' + k + '" data-d="-1" aria-label="One less ' + esc(lineName(p, v)) + '">−</button>' +
+      '<output id="q-' + k + '">0</output>' +
+      '<button type="button" data-k="' + k + '" data-d="1" aria-label="One more ' + esc(lineName(p, v)) + '">+</button></div></li>';
+  }).join("");
+}).join("");
 
 function message(){
   var lines = ["Hi The Usual Co, here is my usual:"], total = 0;
-  PRODUCTS.forEach(function(p){
-    if(qty[p.id] > 0){
-      var sub = qty[p.id] * priceOf(p); total += sub;
-      lines.push(qty[p.id] + " x " + labelOf(p) + " = " + rupee(sub));
-    }
-  });
+  PRODUCTS.forEach(function(p){ p.variants.forEach(function(v, i){
+    var n = qty[p.id + ":" + i];
+    if(n > 0){ total += n * v.price; lines.push(n + " x " + lineName(p, v) + " = " + rupee(n * v.price)); }
+  }); });
   lines.push("Total before GST: " + rupee(total));
   lines.push("Deliver to: ");
   return lines.join("\n");
@@ -282,45 +425,76 @@ function link(text, subject){
   if(WHATSAPP) return "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(text);
   return "mailto:" + EMAIL + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(text);
 }
+
+var shown = "";
 function render(){
+  var p = PRODUCTS[cur], vi = pick[p.id], v = p.variants[vi], k = p.id + ":" + vi;
+  document.documentElement.style.setProperty("--c", v.c);
+  if(shown !== k){ $("big").innerHTML = bottle(p.shape, v.c, v.ink, v.word, shortSize(p)); shown = k; }
+  $("tag").textContent = p.no + " · " + p.size;
+  $("kind").textContent = p.no + " · " + p.kind;
+  $("name").textContent = p.name;
+  $("desc").textContent = p.desc;
+  $("price").textContent = rupee(v.price);
+  $("unit").textContent = "per " + p.size + ", before GST";
+  $("chips").innerHTML = p.variants.length > 1 ? p.variants.map(function(o, i){
+    return '<button type="button" data-v="' + i + '" aria-pressed="' + (i === vi) + '" style="--dot:' + o.c + '"><i></i>' + o.v + '</button>'; }).join("") : "";
+  $("chips").hidden = p.variants.length < 2;
+  $("q").textContent = qty[k];
+  $("add").textContent = qty[k] ? "Add one more" : "Add to my usual";
+  document.querySelectorAll("#thumbs button").forEach(function(b, i){ b.setAttribute("aria-pressed", i === cur); });
+
   var total = 0, count = 0;
-  PRODUCTS.forEach(function(p){
-    document.getElementById("q-" + p.id).textContent = qty[p.id];
-    document.getElementById("price-" + p.id).textContent = rupee(priceOf(p));
-    document.getElementById("row-" + p.id).classList.toggle("on", qty[p.id] > 0);
-    total += qty[p.id] * priceOf(p); count += qty[p.id];
-  });
-  var send = document.getElementById("send");
+  PRODUCTS.forEach(function(pp){ pp.variants.forEach(function(vv, i){
+    var kk = pp.id + ":" + i, n = qty[kk];
+    $("q-" + kk).textContent = n;
+    $("row-" + kk).classList.toggle("on", n > 0);
+    total += n * vv.price; count += n;
+  }); });
+  var send = $("send");
   if(count){
-    document.getElementById("total").textContent = rupee(total) + " before GST";
-    document.getElementById("count").textContent = count + (count === 1 ? " bottle" : " bottles") + " in your usual";
+    $("total").textContent = rupee(total) + " before GST";
+    $("count").textContent = count + (count === 1 ? " bottle" : " bottles") + " in your usual";
     send.textContent = WHATSAPP ? "Send on WhatsApp" : "Send my order";
     send.href = link(message(), "My usual order");
     send.removeAttribute("aria-disabled");
     if(WHATSAPP){ send.target = "_blank"; send.rel = "noopener"; }
   } else {
-    document.getElementById("total").textContent = "Your usual is empty";
-    document.getElementById("count").textContent = "Add bottles from the menu";
+    $("total").textContent = "Your usual is empty";
+    $("count").textContent = "Add bottles to start your order";
     send.textContent = "Build my usual";
-    send.href = "#menu"; send.removeAttribute("target");
-    send.setAttribute("aria-disabled","true");
+    send.href = "#shop"; send.removeAttribute("target");
+    send.setAttribute("aria-disabled", "true");
   }
 }
-list.addEventListener("click", function(e){
-  var b = e.target.closest("button[data-id]"); if(!b) return;
-  qty[b.dataset.id] = Math.max(0, Math.min(999, qty[b.dataset.id] + Number(b.dataset.d)));
-  render();
-});
-list.addEventListener("change", render);
+function bump(k, d){ qty[k] = Math.max(0, Math.min(999, qty[k] + d)); render(); }
+function curKey(){ var p = PRODUCTS[cur]; return p.id + ":" + pick[p.id]; }
 
-// General "message us" links use WhatsApp once the number is set.
+$("thumbs").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-i]"); if(!b) return;
+  cur = Number(b.dataset.i); render();
+});
+$("chips").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-v]"); if(!b) return;
+  pick[PRODUCTS[cur].id] = Number(b.dataset.v); render();
+  var again = $("chips").querySelector('[data-v="' + b.dataset.v + '"]'); if(again) again.focus();
+});
+$("plus").addEventListener("click", function(){ bump(curKey(), 1); });
+$("add").addEventListener("click", function(){ bump(curKey(), 1); });
+$("minus").addEventListener("click", function(){ bump(curKey(), -1); });
+$("list").addEventListener("click", function(e){
+  var b = e.target.closest("button[data-k]"); if(!b) return;
+  bump(b.dataset.k, Number(b.dataset.d));
+});
+
+// General "message us" links open WhatsApp.
 if(WHATSAPP){
   document.querySelectorAll(".js-chat").forEach(function(a){
-    a.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent("Hi The Usual Co, I would like to know more.");
+    a.href = "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(a.dataset.msg || "Hi The Usual Co, I would like to know more.");
     a.target = "_blank"; a.rel = "noopener";
   });
 }
-document.getElementById("yr").textContent = new Date().getFullYear();
+$("yr").textContent = new Date().getFullYear();
 render();
 </script>
 </body>
