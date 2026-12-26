@@ -1,0 +1,123 @@
+{
+ "rose": {
+  "body": "#F7B3C5",
+  "label": "#F25C84",
+  "ink": "#111111",
+  "strip": "#FFC2D1",
+  "shape": "can",
+  "w": 902,
+  "h": 1341,
+  "fw": 511,
+  "fh": 760
+ },
+ "passionfruit": {
+  "body": "#D2B5EC",
+  "label": "#7A3FB0",
+  "ink": "#FFFFFF",
+  "strip": "#111111",
+  "shape": "can",
+  "w": 902,
+  "h": 1341,
+  "fw": 511,
+  "fh": 760
+ },
+ "blue": {
+  "body": "#A9C4FF",
+  "label": "#2F6BFF",
+  "ink": "#FFFFFF",
+  "strip": "#111111",
+  "shape": "can",
+  "w": 902,
+  "h": 1341,
+  "fw": 511,
+  "fh": 760
+ },
+ "camphor": {
+  "body": "#A6DEC6",
+  "label": "#1FA37A",
+  "ink": "#111111",
+  "strip": "#D6F25C",
+  "shape": "can",
+  "w": 902,
+  "h": 1341,
+  "fw": 511,
+  "fh": 760
+ },
+ "gap": {
+  "body": "#BDEDE6",
+  "label": "#14B8A6",
+  "ink": "#111111",
+  "strip": "#B8F5EC",
+  "shape": "can",
+  "w": 902,
+  "h": 1341,
+  "fw": 511,
+  "fh": 760
+ },
+ "white": {
+  "body": "#ECEAE3",
+  "label": "#111111",
+  "ink": "#FFFFFF",
+  "strip": "#111111",
+  "shape": "can",
+  "w": 902,
+  "h": 1341,
+  "fw": 511,
+  "fh": 760
+ },
+ "glass5": {
+  "body": "#CDEBFA",
+  "label": "#7CCBF2",
+  "ink": "#111111",
+  "strip": "#FFFFFF",
+  "shape": "can",
+  "w": 902,
+  "h": 1341,
+  "fw": 511,
+  "fh": 760
+ },
+ "glass": {
+  "body": "#CDEBFA",
+  "label": "#7CCBF2",
+  "ink": "#111111",
+  "strip": "#FFFFFF",
+  "shape": "spray",
+  "w": 581,
+  "h": 1415,
+  "fw": 312,
+  "fh": 760
+ },
+ "dish": {
+  "body": "#FBE7A0",
+  "label": "#FFD23F",
+  "ink": "#111111",
+  "strip": "#FFF3B0",
+  "shape": "bottle",
+  "w": 492,
+  "h": 1308,
+  "fw": 286,
+  "fh": 760
+ },
+ "hand": {
+  "body": "#FFC4B3",
+  "label": "#FF7A59",
+  "ink": "#111111",
+  "strip": "#FFD0C2",
+  "shape": "pump",
+  "w": 539,
+  "h": 1379,
+  "fw": 297,
+  "fh": 760
+ },
+ "car": {
+  "body": "#FFD39A",
+  "label": "#FF9F1C",
+  "ink": "#111111",
+  "strip": "#FFE0B0",
+  "shape": "bottle",
+  "w": 492,
+  "h": 1308,
+  "fw": 286,
+  "fh": 760
+ }
+}

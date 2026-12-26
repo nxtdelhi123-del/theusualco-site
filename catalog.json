@@ -1,0 +1,90 @@
+{
+  "_readme": "Everything the site sells lives in this file. To change a price or mark a product as made: edit it here, run `node build.mjs`, then commit and push. status is \"ready\" (can be ordered, needs a price) or \"soon\" (shown as coming soon, no price). scene is the place of a 5 L can in the scrolling Pick your usual part: 1 comes first, leave it out to keep a product out of that part.",
+  "site": {
+    "name": "The Usual Co",
+    "url": "https://theusualco.in/",
+    "whatsapp": "918920495489",
+    "whatsappPretty": "+91 89204 95489",
+    "email": "support@theusualco.in",
+    "place": "Dwarka, New Delhi",
+    "gstPercent": 18
+  },
+  "products": [
+    {
+      "id": "scented",
+      "no": "03",
+      "name": "Scented Phenyl",
+      "kind": "Floor cleaner",
+      "pick": "Scent",
+      "desc": "The everyday floor cleaner that leaves a scent behind. Pick the one your place should smell like.",
+      "variants": [
+        { "id": "rose", "label": "Rose", "unit": "5 L can", "price": 199, "status": "ready", "line": ["Floors.", "Handled."], "scene": 1 },
+        { "id": "passionfruit", "label": "Passionfruit", "unit": "5 L can", "price": 199, "status": "ready", "line": ["Smells", "like a", "holiday."], "scene": 2 },
+        { "id": "blue", "label": "Fountain Blue", "unit": "5 L can", "price": 199, "status": "ready", "line": ["Monsoon?", "What", "monsoon."], "ui": "#2D66FA", "scene": 3 },
+        { "id": "camphor", "label": "Camphor", "unit": "5 L can", "status": "soon", "line": ["The one", "your mom", "buys."], "scene": 5 },
+        { "id": "gap", "label": "GAP", "unit": "5 L can", "status": "soon", "line": ["Same", "phenyl.", "Better", "smell."], "lineShort": ["Same phenyl.", "Better smell."], "scene": 6 }
+      ]
+    },
+    {
+      "id": "white",
+      "no": "02",
+      "name": "White Phenyl",
+      "kind": "Floor cleaner",
+      "desc": "The classic white phenyl for floors, washrooms and drains. It does one job and does not talk about it.",
+      "variants": [
+        { "id": "white", "label": "5 L can", "unit": "5 L can", "price": 150, "status": "ready", "line": ["No", "nonsense.", "Just clean."], "ui": "#F4F3EF", "scene": 4, "disc": "#FFD23F", "invert": true }
+      ]
+    },
+    {
+      "id": "glass",
+      "no": "01",
+      "name": "Glass Cleaner",
+      "kind": "Glass and surface cleaner",
+      "pick": "Size",
+      "desc": "For glass, mirrors, counters and steel. Spray, wipe, walk away.",
+      "variants": [
+        { "id": "glass", "label": "500 ml spray", "unit": "500 ml spray bottle", "price": 60, "status": "ready", "line": ["Streaks?", "Not on", "my watch."] },
+        { "id": "glass5", "label": "5 L refill can", "unit": "5 L refill can", "price": 199, "status": "ready", "note": "Made to order", "line": ["Streaks?", "Not on", "my watch."] }
+      ]
+    },
+    {
+      "id": "dish",
+      "no": "04",
+      "name": "Dish Wash",
+      "kind": "Dish wash liquid",
+      "desc": "Dish wash liquid for kitchens that run all day.",
+      "variants": [
+        { "id": "dish", "label": "500 ml", "unit": "500 ml bottle", "status": "soon", "line": ["Grease?", "Never", "heard of", "her."] }
+      ]
+    },
+    {
+      "id": "hand",
+      "no": "05",
+      "name": "Hand Wash",
+      "kind": "Hand wash",
+      "desc": "Hand wash for washrooms, pantries and reception desks.",
+      "variants": [
+        { "id": "hand", "label": "500 ml", "unit": "500 ml pump bottle", "status": "soon", "line": ["Wash.", "Repeat.", "Glow."] }
+      ]
+    },
+    {
+      "id": "car",
+      "no": "06",
+      "name": "Car Shampoo",
+      "kind": "Foam wash",
+      "desc": "Foam wash for cars, bikes and fleet vehicles.",
+      "variants": [
+        { "id": "car", "label": "500 ml", "unit": "500 ml bottle", "status": "soon", "line": ["Sunday", "shine."] }
+      ]
+    }
+  ],
+  "faq": [
+    { "q": "Where do you deliver?", "a": "We are in Dwarka, New Delhi, and delivery in Dwarka is free. Somewhere else in Delhi? Ask us on WhatsApp." },
+    { "q": "Are these the final prices?", "a": "Prices are before 18% GST, and every order comes with a GST bill. Buying 50 cans or more? Ask us for the big-order rate." },
+    { "q": "How do I order?", "a": "Tap plus on what you need, then press Send order. WhatsApp opens with your order already typed out. We reply there with your delivery day." },
+    { "q": "How do I reorder?", "a": "Open this page on the same phone and tap Same again. Your last order comes back in one tap." },
+    { "q": "What does coming soon mean?", "a": "We have not made that one yet. Tap Tell me when it is ready and your request lands in our WhatsApp." },
+    { "q": "Why do the cans in the photo have no labels?", "a": "The labels on this page are a preview. Printed labels are on the way. The liquid inside is the same." },
+    { "q": "Do you supply other housekeeping items?", "a": "Yes. Tissue, garbage bags, mops and more, along with our liquids. Ask for the full list and a quote for your place." }
+  ]
+}
