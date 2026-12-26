@@ -170,17 +170,22 @@ const header = (root, here) => {
 </header>`;
 };
 
-// the closing block and footer: the same on every page
-const footer = (root) => {
+// the closing block and footer, on every page
+const footer = (root, here) => {
   const home = root || "./";
+  // on the shop itself a button to the shop would lead nowhere, so it goes back up to the products
+  const second = here === "shop"
+    ? `<a class="btn btn-line btn-big" href="#main">Back to the top</a>
+      <p>One tap brings back your last order.</p>`
+    : `<a class="btn btn-line btn-big" href="${root}shop/">Open the shop</a>
+      <p>One tap brings back your last order. First time here? Start in the shop.</p>`;
   return `
 <footer class="end">
   <div class="wrap">
     <p class="display end-big">Running low?</p>
     <div class="end-row">
       <button class="btn btn-ink btn-big" type="button" data-same>Same again</button>
-      <a class="btn btn-line btn-big" href="${root}shop/">Open the shop</a>
-      <p>One tap brings back your last order. First time here? Start in the shop.</p>
+      ${second}
     </div>
     <div class="foot-cols">
       <div><h2>Order</h2><ul><li><a href="${esc(waChat)}" target="_blank" rel="noopener">WhatsApp ${esc(site.whatsappPretty)}</a></li><li><a href="mailto:${site.email}">${site.email}</a></li><li><a href="${esc(waShare)}" target="_blank" rel="noopener">Send this site to a friend</a></li></ul></div>
@@ -241,7 +246,7 @@ ${header(root, here)}
 <main id="main">
 ${main}
 </main>
-${footer(root)}
+${footer(root, here)}
 ${orderUi(root, bar)}
 ${noscript}
 <script type="application/json" id="catalog">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>
