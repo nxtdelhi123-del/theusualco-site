@@ -1,27 +1,20 @@
-Fonts used on theusualco.in
-===========================
+Full fonts for theusualco.in
+============================
 
-The fonts in this folder are cut-down copies of three open fonts. Each keeps
-only the characters the site uses (tools/make_fonts.py makes them from the
-full fonts in tools/fonts/). All three are licensed under the SIL Open Font
-License, Version 1.1, which is copied in full below.
+These are the full fonts as published on Google Fonts. tools/make_fonts.py
+cuts them down to the characters the site uses and writes the result to
+assets/fonts/. Both are licensed under the SIL Open Font License, Version 1.1,
+which is copied in full below.
 
-  anton.woff2
+  Anton.ttf
       Anton
       Copyright 2020 The Anton Project Authors (https://github.com/googlefonts/AntonFont.git)
 
-  inter-400.woff2, inter-500.woff2, inter-600.woff2
-      Inter
-      Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+  BricolageGrotesque.ttf
+      Bricolage Grotesque (variable: optical size, width, weight)
+      Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
 
-  mono-500.woff2
-      A cut-down copy of IBM Plex Mono.
-      Copyright © 2017 IBM Corp. with Reserved Font Name "Plex"
-      "Plex" is a Reserved Font Name, so this changed copy carries the name
-      "Usual Mono" instead. It is not an IBM release.
-
-The full fonts, as published on Google Fonts, are in tools/fonts/ (Anton.ttf,
-Inter-*.ttf, PlexMono-500.ttf), under the same licence.
+Neither font has a Reserved Font Name.
 
 
 -----------------------------------------------------------

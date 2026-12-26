@@ -1,6 +1,6 @@
 /*
- * Small HTML pieces used twice: by build.mjs to write index.html, and by the
- * page itself when you pick another product. Plain strings, no DOM.
+ * Small HTML pieces used twice: by build.mjs to write the pages, and by the
+ * page itself when the order or the chosen scent changes. Plain strings, no DOM.
  */
 var R = (function () {
   "use strict";
@@ -17,14 +17,20 @@ var R = (function () {
     return head ? head.replace(/\B(?=(\d{2})+(?!\d))/g, ",") + "," + tail : tail;
   }
 
-  function money(n) { return '<span class="rupee">₹</span>' + group(n); }
+  function money(n) { return "₹" + group(n); }
 
-  function icon(id) { return '<svg aria-hidden="true" focusable="false"><use href="#i-' + id + '"/></svg>'; }
+  function icon(id) { return '<svg class="i" aria-hidden="true" focusable="false"><use href="#i-' + id + '"/></svg>'; }
 
   function wa(site, text) { return "https://wa.me/" + site.whatsapp + "?text=" + encodeURIComponent(text); }
 
+  // "Rose Floor Cleaner", but plain "Glass Cleaner" for both sizes of that
   function fullName(p, v) {
     return p.variants.length > 1 && p.id !== "glass" ? v.label + " " + p.name : p.name;
+  }
+
+  // the page of a product, opened on this scent or size
+  function href(root, p, v) {
+    return root + "shop/" + p.slug + "/" + (p.variants.length > 1 ? "#" + v.id : "");
   }
 
   function tellLink(site, p, v) {
@@ -39,53 +45,58 @@ var R = (function () {
       '<button type="button" data-add="' + vid + '" aria-label="One more">' + icon("plus") + "</button></div>";
   }
 
-  // the buy box next to the bottle
+  // On a shop tile: Add until there is one in the order, then the stepper.
+  function ctl(p, v, qty) {
+    var name = fullName(p, v) + ", " + v.unit;
+    return qty
+      ? stepper(v.id, qty, name)
+      : '<button class="btn btn-ink" type="button" data-add="' + v.id + '" aria-label="Add ' + esc(name) + ' to your order">Add</button>';
+  }
+
+  // On a product page: the scent or size picker, the price and the way to add it.
   function buy(site, p, v, qty) {
-    var h = '<span class="mono buy-kind">No.' + p.no + " · " + esc(p.kind) + "</span>" +
-      '<h2 class="display buy-name">' + esc(p.name) + "</h2>" +
-      '<p class="buy-desc">' + esc(p.desc) + "</p>";
+    var h = "";
     if (p.variants.length > 1) {
-      h += '<div class="pick"><span class="mono pick-label" id="pickLabel">' + esc(p.pick || "Choose") + '</span><div class="chips" role="group" aria-labelledby="pickLabel">';
+      h += '<div class="pick"><p class="pick-label" id="pickLabel">' + esc(p.pick || "Choose") + ": <b>" + esc(v.label) + "</b></p>" +
+        '<div class="chips" role="group" aria-labelledby="pickLabel">';
       p.variants.forEach(function (o) {
-        h += '<button class="chip" type="button" data-variant="' + o.id + '" aria-pressed="' + (o.id === v.id) + '" style="--cc:' + o.color + '"><i></i>' +
+        h += '<button class="chip" type="button" data-variant="' + o.id + '" aria-pressed="' + (o.id === v.id) + '" style="--cc:' + o.c + '"><i></i>' +
           esc(o.label) + (o.status === "soon" ? " <small>Soon</small>" : "") + "</button>";
       });
       h += "</div></div>";
     }
     if (v.status === "ready") {
-      h += '<div class="price"><span class="price-num">' + money(v.price) + '</span><span class="mono price-unit">per ' + esc(v.unit) + "<br>before GST</span>" +
-        (v.note ? '<span class="mono price-note">' + esc(v.note) + "</span>" : "") + "</div>" +
-        '<div class="buy-row">' + stepper(v.id, qty, fullName(p, v) + ", " + v.unit) +
+      h += '<p class="price"><span class="price-num">' + money(v.price) + '</span> <span class="price-unit">per ' + esc(v.unit) + ", before GST" +
+        (v.note ? ". " + esc(v.note) + "." : "") + "</span></p>" +
+        '<div class="buy-row">' +
         (qty
-          ? '<button class="btn btn-c btn-big" type="button" data-open-tray>Review order' + icon("arrow") + "</button>"
-          : '<button class="btn btn-c btn-big" type="button" data-add="' + v.id + '">Add to my usual</button>') +
+          ? stepper(v.id, qty, fullName(p, v) + ", " + v.unit) + '<button class="btn btn-ink btn-big" type="button" data-open-tray>Review order</button>'
+          : '<button class="btn btn-ink btn-big btn-wide" type="button" data-add="' + v.id + '">Add to order</button>') +
         "</div>";
     } else {
-      h += '<div class="price"><span class="price-soon">Coming soon</span><span class="mono price-unit">' + esc(v.unit) + "<br>not made yet</span></div>" +
-        '<div class="buy-row"><a class="btn btn-c btn-big btn-full" target="_blank" rel="noopener" href="' + esc(tellLink(site, p, v)) + '">' + icon("wa") + "Tell me when it is ready</a></div>";
+      h += '<p class="price"><span class="price-num">Coming soon</span> <span class="price-unit">' + esc(v.unit) + ". Not made yet.</span></p>" +
+        '<div class="buy-row"><a class="btn btn-ink btn-big btn-wide" target="_blank" rel="noopener" href="' + esc(tellLink(site, p, v)) + '">' +
+        icon("wa") + "Tell me when it is ready</a></div>";
     }
-    h += '<ul class="facts">' +
-      "<li>" + icon("check") + "<span>Free delivery in Dwarka</span></li>" +
-      "<li>" + icon("check") + "<span>GST bill with every order</span></li>" +
-      "<li>" + icon("check") + "<span>50 cans or more? Ask for the big-order rate</span></li></ul>";
     return h;
   }
 
-  return { esc: esc, group: group, money: money, icon: icon, wa: wa, fullName: fullName, tellLink: tellLink, stepper: stepper, buy: buy };
+  return { esc: esc, group: group, money: money, icon: icon, wa: wa, fullName: fullName, href: href, tellLink: tellLink, stepper: stepper, ctl: ctl, buy: buy };
 })();
 
 /*
- * The page itself: your order, the product picker and the two 3D scenes.
+ * The page script: your order (kept on this device), the tray it opens in,
+ * and on a product page the scent picker and the bottle you can turn.
  *
- * Nothing here is needed to read the page or to reach us on WhatsApp. If the
- * 3D viewer cannot run, the flat pictures stay and everything else works.
+ * Nothing here is needed to read the site or to reach us on WhatsApp. If the
+ * 3D viewer cannot run, the flat picture stays and everything else works.
  */
 (function () {
   "use strict";
 
   var win = window, doc = document, root = doc.documentElement;
   var DATA = JSON.parse(doc.getElementById("catalog").textContent);
-  var SITE = DATA.site, TAU = Math.PI * 2;
+  var SITE = DATA.site, ROOT = DATA.root, PAGE = DATA.page, TAU = Math.PI * 2;
   var MAX = 999;      // most of one thing in an order
   var BULK = 50;      // from here the message asks for the big-order rate
   var reduced = !!(win.matchMedia && win.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -98,25 +109,12 @@ var R = (function () {
   function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
   function hex(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
   function mixc(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
-  function rgb(c) { return "rgb(" + Math.round(c[0]) + "," + Math.round(c[1]) + "," + Math.round(c[2]) + ")"; }
   function now() { return performance.now(); }
   function wrapAngle(a) { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; }
   function is(node, sel) { return !!(node && node.matches && node.matches(sel)); }
 
   root.classList.add("js");
   (function () { var y = doc.getElementById("year"); if (y) y.textContent = new Date().getFullYear(); })();
-
-  /* ------------------------------------------------------------------ */
-  /* Sections fade up as they come into view                             */
-  /* ------------------------------------------------------------------ */
-  (function () {
-    var list = $$(".rv");
-    if (reduced || !("IntersectionObserver" in win)) { list.forEach(function (x) { x.classList.add("in"); }); return; }
-    var io = new IntersectionObserver(function (seen) {
-      seen.forEach(function (s) { if (s.isIntersecting) { s.target.classList.add("in"); io.unobserve(s.target); } });
-    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.06 });
-    list.forEach(function (x) { io.observe(x); });
-  })();
 
   /* ------------------------------------------------------------------ */
   /* The catalog                                                         */
@@ -153,12 +151,15 @@ var R = (function () {
   }
   function text(s, n) { return typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, n) : ""; }
 
-  var cart = clean(store.get(KEY_CART));          // [[id, how many], ...] in the order they were added
-  var last = (function () {
+  var cart, last, who;      // cart is [[id, how many], ...] in the order things were added
+  function recall() {
+    cart = clean(store.get(KEY_CART));
     var raw = store.get(KEY_LAST), items = raw && clean(raw.items);
-    return items && items.length ? { items: items, at: raw.at } : null;
-  })();
-  var who = (function () { var raw = store.get(KEY_WHO) || {}; return { name: text(raw.name, 80), place: text(raw.place, 160) }; })();
+    last = items && items.length ? { items: items, at: raw.at } : null;
+    var w = store.get(KEY_WHO) || {};
+    who = { name: text(w.name, 80), place: text(w.place, 160) };
+  }
+  recall();
 
   function qtyOf(id) { for (var i = 0; i < cart.length; i++) if (cart[i][0] === id) return cart[i][1]; return 0; }
   function setQty(id, q) {
@@ -191,24 +192,25 @@ var R = (function () {
   }
 
   /* ------------------------------------------------------------------ */
-  /* Page pieces                                                         */
+  /* Page pieces. The tray is on every page; the rest depends on the page */
   /* ------------------------------------------------------------------ */
   var el = {
-    stage: $("#stage"), stageImg: $("#stageImg"), stageNo: $("#stageNo"), stageTag: $("#stageTag"), buy: $("#buy"),
-    bar: $("#bar"), barSum: $(".bar-sum"), barTotal: $("#barTotal"), barNote: $("#barNote"), barCta: $("#barCta"), fill: $(".fill"),
+    top: $("#top"), orderBtn: $("#orderBtn"), orderN: $("#orderN"), orderSr: $("#orderSr"),
+    bar: $("#bar"), barTotal: $("#barTotal"), barNote: $("#barNote"),
     shade: $("#shade"), tray: $("#tray"), trayTitle: $("#trayH"), trayLines: $("#trayLines"), trayWho: $("#trayWho"),
     trayFoot: $("#trayFoot"), trayTotal: $("#trayTotal"), trayBulk: $("#trayBulk"), traySend: $("#traySend"),
     whoName: $("#whoName"), whoPlace: $("#whoPlace"),
-    preview: $("#preview"), previewNote: $("#previewNote"), toast: $("#toast"), live: $("#live")
+    preview: $("#preview"), previewNote: $("#previewNote"), previewCta: $("#previewCta"),
+    pdp: $("#pdp"), stage: $("#stage"), stageImg: $("#stageImg"), buy: $("#buy"), says: $("#says"), specUnit: $("#specUnit"),
+    toast: $("#toast"), live: $("#live")
   };
-  var thumbs = $$(".thumb");
   var behind = $$("body > header, body > main, body > footer, #bar");   // everything the tray covers
-  var sampleMessage = el.preview ? el.preview.innerHTML : "", sampleNote = el.previewNote ? el.previewNote.textContent : "";
+  var shopUrl = ROOT + "shop/";
 
   var KEYS = ["data-qty", "data-add", "data-sub", "data-variant", "data-remove", "data-same", "data-open-tray", "data-close-tray"];
   function keyOf(a) {
     for (var i = 0; i < KEYS.length; i++) {
-      if (a.hasAttribute(KEYS[i])) return "[" + KEYS[i] + '="' + a.getAttribute(KEYS[i]) + '"]';
+      if (a.hasAttribute(KEYS[i])) return "[" + KEYS[i] + (a.getAttribute(KEYS[i]) ? '="' + a.getAttribute(KEYS[i]) + '"]' : "]");
     }
     return null;
   }
@@ -225,216 +227,188 @@ var R = (function () {
   var toastTimer = 0;
   function say(msg) { if (el.live) el.live.textContent = msg; }
   function toast(msg) {
+    say(msg);
+    if (trayOpen) return;                        // the open tray already shows what happened
     el.toast.textContent = msg;
     el.toast.classList.add("on");
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.toast.classList.remove("on"); }, 2800);
-    say(msg);
-  }
-
-  function goTo(sel) {
-    var t = $(sel);
-    if (t) t.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
-  }
-
-  // a dot of the product's colour flies from the button into the order bar
-  function fly(from, color) {
-    if (reduced || !from || !from.getBoundingClientRect || !el.fill.animate) return;
-    var a = from.getBoundingClientRect(), b = el.fill.getBoundingClientRect();
-    if (!a.width || !b.width) return;
-    var x0 = a.left + a.width / 2, y0 = a.top + a.height / 2;
-    var dx = b.left + b.width / 2 - x0, dy = b.top + b.height / 2 - y0;
-    var dot = doc.createElement("i");
-    dot.className = "fly";
-    dot.style.cssText = "left:" + (x0 - 9) + "px;top:" + (y0 - 9) + "px;background:" + color;
-    doc.body.appendChild(dot);
-    var lift = Math.min(-36, dy * 0.12 - 60);
-    var an = dot.animate([
-      { transform: "translate(0,0) scale(1)", opacity: 1 },
-      { transform: "translate(" + dx * 0.42 + "px," + lift + "px) scale(1.15)", opacity: 1, offset: 0.36 },
-      { transform: "translate(" + dx + "px," + dy + "px) scale(.35)", opacity: 0.9 }
-    ], { duration: clamp(320 + Math.abs(dy) * 0.45, 380, 760), easing: "cubic-bezier(.4,0,.6,1)" });
-    an.onfinish = an.oncancel = function () {
-      if (dot.parentNode) dot.parentNode.removeChild(dot);
-      el.bar.classList.remove("bump");
-      void el.bar.offsetWidth;
-      el.bar.classList.add("bump");
-    };
   }
 
   /* ------------------------------------------------------------------ */
-  /* Picking a product                                                   */
+  /* The order: the count in the top bar, the bar, the tray, the message  */
   /* ------------------------------------------------------------------ */
-  var sel = DATA.products[0].variants[0];
-  var remember = {};            // product id -> the variant you looked at last
-  var buySig = sel.id + "-";    // what the server drew
-  var hero3d = null, scene3d = null;
+  var trayOpen = false, sentUrl = null, lastFocus = null, closeTimer = 0, taught = cart.length > 0;
+  var traySig = null, previewSig = null, shownCount = -1;
 
-  // the page accent follows the product you are looking at
-  function paint(v) {
-    var s = root.style;
-    s.setProperty("--c", v.ui);
-    s.setProperty("--on", v.uiOn);
-    s.setProperty("--ct", v.text);
-    s.setProperty("--cr", hex(v.ui).join(","));
+  function lineHtml(it) {
+    var v = V[it[0]];
+    return '<div class="line" data-line="' + v.id + '">' +
+      '<div class="line-pic" style="--c:' + v.c + '"><img src="' + ROOT + "assets/p/" + v.id + '-s.webp" alt="" width="' + Math.round(v.fw * 200 / v.fh) + '" height="200" decoding="async"></div>' +
+      '<div class="line-name">' + R.esc(v.name) + "<small>" + R.esc(v.unit) + " · ₹" + R.group(v.price) + " each</small></div>" +
+      '<div class="line-sum">' + R.money(it[1] * v.price) + "</div>" +
+      R.stepper(v.id, it[1], v.name + ", " + v.unit) +
+      '<button class="line-x" type="button" data-remove="' + v.id + '" aria-label="Remove ' + R.esc(v.name) + '">Remove</button></div>';
   }
+  function emptyHtml() {
+    return '<div class="tray-empty"><b>Nothing here yet.</b>' +
+      (last
+        ? "<p>Last time: " + R.esc(summary(last.items)) + '.</p><button class="btn btn-ink btn-big btn-wide" type="button" data-same>Same again</button>'
+        : "<p>Add what you use in the shop and it lands here.</p>") +
+      (PAGE === "shop"
+        ? '<button class="btn btn-' + (last ? "line" : "ink") + ' btn-big btn-wide" type="button" data-close-tray>Back to the shop</button>'
+        : '<a class="btn btn-' + (last ? "line" : "ink") + ' btn-big btn-wide" href="' + shopUrl + '">Open the shop</a>') +
+      "</div>";
+  }
+  function sentHtml() {
+    return '<div class="tray-done"><b tabindex="-1" id="sentH">Now press send in WhatsApp.</b>' +
+      "<p>Your order is typed out there. Send it, and we will reply with your delivery day.</p>" +
+      '<a class="btn btn-wa btn-big btn-wide" target="_blank" rel="noopener" href="' + R.esc(sentUrl) + '">' + R.icon("wa") + "Open WhatsApp again</a>" +
+      '<button class="btn btn-ink btn-big btn-wide" type="button" data-close-tray>Done</button>' +
+      '<p class="fine">Nothing reaches us until you press send there. Want to change something? ' +
+      '<button class="link" type="button" data-same>Bring the order back</button></p></div>';
+  }
+
+  function renderTray() {
+    var mode = sentUrl ? "sent" : cart.length ? "list" : "empty";
+    var sig = mode + ":" + (mode === "list" ? cart.map(function (it) { return it[0]; }).join(",") : last ? "again" + count(last.items) + total(last.items) : "");
+    if (sig !== traySig) {
+      traySig = sig;
+      swap(el.trayLines, mode === "sent" ? sentHtml() : mode === "empty" ? emptyHtml() : cart.map(lineHtml).join(""));
+      el.trayWho.hidden = el.trayFoot.hidden = mode !== "list";
+      el.trayTitle.textContent = mode === "sent" ? "Over to WhatsApp." : "Your order.";
+    } else if (mode === "list") {
+      cart.forEach(function (it) {
+        var s = $('[data-line="' + it[0] + '"] .line-sum', el.trayLines);
+        if (s) s.textContent = R.money(it[1] * V[it[0]].price);
+      });
+    }
+    if (mode === "list") {
+      el.trayTotal.textContent = R.money(total(cart));
+      el.trayBulk.hidden = count(cart) < BULK;
+      el.traySend.href = R.wa(SITE, message(cart, who));
+    }
+  }
+
+  // the number on the Your order button, and the bar on the shop pages
+  function renderCount() {
+    var n = count(cart);
+    el.orderN.hidden = !n;
+    el.orderN.textContent = n;
+    // read out as "Your order 3 items, ₹548": the words on the button, then the rest
+    el.orderSr.textContent = n ? (n === 1 ? " item" : " items") + ", ₹" + R.group(total(cart)) : ", empty";
+    if (shownCount >= 0 && n > shownCount && !reduced) {
+      el.orderN.classList.remove("bump");
+      void el.orderN.offsetWidth;
+      el.orderN.classList.add("bump");
+    }
+    shownCount = n;
+    if (!el.bar) return;
+    root.classList.toggle("has-order", n > 0);
+    el.bar.inert = !n;
+    if (n) {
+      el.barTotal.textContent = R.money(total(cart));
+      el.barNote.textContent = things(n) + " · before GST";
+    }
+  }
+
+  // each shop tile shows Add until it is in the order, then the stepper
+  function renderCtls() {
+    $$("[data-ctl]").forEach(function (box) {
+      var v = V[box.getAttribute("data-ctl")], q = v ? qtyOf(v.id) : 0, sig = q ? "step" : "add";
+      if (!v || (box._sig || "add") === sig) return;
+      box._sig = sig;
+      swap(box, R.ctl(v.p, v, q));
+    });
+  }
+
+  // the home page shows the message your order will send
+  function renderPreview() {
+    if (!el.preview) return;
+    var lines = cart.length ? message(cart, who).split("\n") : DATA.sample, sig = lines.join("\n");
+    if (sig === previewSig) return;
+    var first = previewSig === null;
+    previewSig = sig;
+    el.preview.innerHTML = lines.map(function (l, i) { return '<span class="ml" style="--i:' + i + '">' + R.esc(l) + "</span>"; }).join("") +
+      '<span class="bubble-meta" style="--i:' + lines.length + '">ready to send ' + R.icon("ticks") + "</span>";
+    el.previewNote.textContent = cart.length ? "This is your order so far." : "A sample order. Yours shows up here.";
+    var want = cart.length ? "send" : "start";
+    if (el.previewCta._sig !== want && !(first && want === "start")) {
+      swap(el.previewCta, cart.length
+        ? '<button class="btn btn-wa btn-big btn-wide" type="button" data-open-tray>' + R.icon("wa") + "Send this order</button>"
+        : '<a class="btn btn-ink btn-big btn-wide" href="' + shopUrl + '">Start my order</a>');
+    }
+    el.previewCta._sig = want;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* A product page: the scent or size you are looking at                */
+  /* ------------------------------------------------------------------ */
+  var sel = PAGE === "product" && P[DATA.product] ? P[DATA.product].variants[0] : null;
+  var buySig = sel ? sel.id + "-" : "";    // what the server drew
+  var stage3d = null;
 
   function renderBuy(force) {
+    if (!sel) return;
     var q = qtyOf(sel.id), sig = sel.id + (q ? "+" : "-");
     if (!force && sig === buySig) return;
     buySig = sig;
     swap(el.buy, R.buy(SITE, sel.p, sel, q));
   }
 
-  function select(id) {
+  function select(id, fromLink) {
     var v = V[id];
-    if (!v || v === sel) return;
-    var p = v.p;
+    if (!sel || !v || v.p !== sel.p || v === sel) return;
     sel = v;
-    remember[p.id] = v.id;
-    paint(v);
-    thumbs.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-product") === p.id)); });
-    el.stageNo.textContent = p.no;
-    el.stageTag.textContent = "No." + p.no + " · " + p.kind;
+    el.pdp.style.setProperty("--c", v.c);
+    el.pdp.style.setProperty("--on", v.on);
     el.stage.setAttribute("aria-label", v.unit + " of The Usual Co " + v.name.toLowerCase() + ". Drag, or use the left and right arrow keys, to turn it.");
-    el.stage.classList.add("is-swap");
     el.stageImg.width = v.fw;
     el.stageImg.height = v.fh;
-    el.stageImg.src = "assets/p/" + v.id + ".webp";
+    el.stageImg.src = ROOT + "assets/p/" + v.id + ".webp";
+    el.says.textContent = v.line.join(" ");
+    el.specUnit.textContent = v.unit;
     renderBuy(true);
     $$("input[data-qty]", el.buy).forEach(function (i) { i.value = qtyOf(i.getAttribute("data-qty")); });
-    if (hero3d) hero3d.show(v);
-  }
-  if (el.stageImg) {
-    el.stageImg.addEventListener("load", function () { el.stage.classList.remove("is-swap"); });
-    el.stageImg.addEventListener("error", function () { el.stage.classList.remove("is-swap"); });
+    if (stage3d) stage3d.show(v);
+    // the address follows the scent, so a copied link opens on it
+    if (!fromLink && win.history && history.replaceState) { try { history.replaceState(null, "", "#" + v.id); } catch (e) { /* fine */ } }
   }
 
-  // theusualco.in/#rose opens the page on that product
+  // theusualco.in/shop/floor-cleaner/#rose opens the page on that scent
   function fromHash() {
-    var id;
-    try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { return; }
-    var v = V[id] || (P[id] && P[id].variants[0]);
-    if (!v) return;
-    select(v.id);
-    var r = el.stage.getBoundingClientRect();
-    if (r.bottom < 80 || r.top > win.innerHeight - 80) goTo("#shop");
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* The order: bar, tray, message                                       */
-  /* ------------------------------------------------------------------ */
-  var trayOpen = false, sentUrl = null, lastFocus = null, closeTimer = 0, taught = cart.length > 0;
-  var barMode = "", traySig = null;
-
-  function lineHtml(it) {
-    var v = V[it[0]];
-    return '<div class="line" data-line="' + v.id + '">' +
-      '<div class="line-pic"><img src="assets/p/' + v.id + '-s.webp" alt="" width="' + Math.round(v.fw * 200 / v.fh) + '" height="200" decoding="async"></div>' +
-      '<div class="line-name">' + R.esc(v.name) + "<small>" + R.esc(v.unit) + " · ₹" + R.group(v.price) + " each</small></div>" +
-      '<div class="line-sum">' + R.money(it[1] * v.price) + "</div>" +
-      R.stepper(v.id, it[1], v.name + ", " + v.unit) +
-      '<button class="line-x" type="button" data-remove="' + v.id + '">Remove</button></div>';
-  }
-  function emptyHtml() {
-    return '<div class="tray-empty"><b>Nothing here yet.</b><p>Tap plus on a can and it lands here.</p>' +
-      (last
-        ? '<button class="btn btn-ink btn-big btn-full" type="button" data-same>Same again</button><p class="mono">Last time: ' + R.esc(summary(last.items)) + "</p>"
-        : '<button class="btn btn-ink btn-big btn-full" type="button" data-close-tray data-goto="#range">See the price list</button>') +
-      "</div>";
-  }
-  function sentHtml() {
-    return '<div class="tray-done"><b tabindex="-1" id="sentH">Now press send in WhatsApp.</b>' +
-      "<p>Your order is typed out there. Send it, and we will reply with your delivery day.</p>" +
-      '<a class="btn btn-wa btn-big btn-full" target="_blank" rel="noopener" href="' + R.esc(sentUrl) + '">' + R.icon("wa") + "Open WhatsApp again</a>" +
-      '<button class="btn btn-ink btn-big btn-full" type="button" data-close-tray>Done</button>' +
-      '<p class="tray-fine">Nothing reaches us until you press send there. Want to change something? ' +
-      '<button class="link" type="button" data-same>Bring the order back</button></p></div>';
-  }
-
-  function renderTray() {
-    var mode = sentUrl ? "sent" : cart.length ? "list" : "empty";
-    var sig = mode + ":" + (mode === "list" ? cart.map(function (it) { return it[0]; }).join(",") : last ? "again" : "");
-    if (sig !== traySig) {
-      traySig = sig;
-      swap(el.trayLines, mode === "sent" ? sentHtml() : mode === "empty" ? emptyHtml() : cart.map(lineHtml).join(""));
-      el.trayWho.hidden = el.trayFoot.hidden = mode !== "list";
-      el.trayTitle.textContent = mode === "sent" ? "Over to WhatsApp." : "Your usual.";
-    } else if (mode === "list") {
-      cart.forEach(function (it) {
-        var s = $('[data-line="' + it[0] + '"] .line-sum', el.trayLines);
-        if (s) s.innerHTML = R.money(it[1] * V[it[0]].price);
-      });
+    if (sel) {
+      var id = "";
+      try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* not ours */ }
+      if (V[id]) select(id, true);
     }
-    if (mode === "list") {
-      el.trayTotal.innerHTML = R.money(total(cart));
-      el.trayBulk.hidden = count(cart) < BULK;
-      el.traySend.href = R.wa(SITE, message(cart, who));
-    }
-  }
-
-  function renderBar() {
-    var n = count(cart), mode = n ? "order" : last ? "again" : "empty";
-    el.bar.style.setProperty("--lvl", n ? (0.16 + 0.84 * (1 - Math.exp(-n / 8))).toFixed(3) : "0");
-    if (n) {
-      el.barTotal.innerHTML = R.money(total(cart));
-      el.barNote.innerHTML = things(n) + " · before GST<i> · tap to review</i>";
-    } else if (last) {
-      el.barTotal.textContent = "Same again?";
-      el.barNote.textContent = "Last time: " + summary(last.items);
-    } else {
-      el.barTotal.textContent = "Your usual";
-      el.barNote.textContent = "Tap plus to start";
-    }
-    if (mode === barMode) return;
-    barMode = mode;
-    swap(el.barCta, mode === "order"
-      ? '<button class="btn btn-wa" type="button" data-open-tray>' + R.icon("wa") + "<span>Send order</span></button>"
-      : mode === "again"
-        ? '<button class="btn btn-paper" type="button" data-same>Same again</button>'
-        : '<a class="btn btn-wa" target="_blank" rel="noopener" href="' + R.esc(R.wa(SITE, "Hi The Usual Co, I would like to place an order.")) + '">' + R.icon("wa") + "<span>Chat with us</span></a>");
-  }
-
-  function renderPreview() {
-    if (!el.preview) return;
-    if (!cart.length) { el.preview.innerHTML = sampleMessage; el.previewNote.textContent = sampleNote; return; }
-    el.preview.textContent = message(cart, who);
-    var meta = doc.createElement("span");
-    meta.className = "bubble-meta";
-    meta.textContent = "ready to send ✓";
-    el.preview.appendChild(meta);
-    el.previewNote.textContent = "This is your order. Press Send order below.";
+    root.classList.remove("is-early");
   }
 
   // bring every part of the page in line with the order
   function sync() {
     renderBuy(false);
     renderTray();
+    renderCtls();
     $$("input[data-qty]").forEach(function (i) {
       var q = String(qtyOf(i.getAttribute("data-qty")));
-      if (i.value !== q) i.value = q;
+      if (i.value !== q && i !== doc.activeElement) i.value = q;
     });
     $$("button[data-sub]").forEach(function (b) { b.disabled = !qtyOf(b.getAttribute("data-sub")); });
-    $$(".row[data-row]").forEach(function (r) { r.classList.toggle("has", qtyOf(r.getAttribute("data-row")) > 0); });
-    renderBar();
+    renderCount();
     renderPreview();
-    if (scene3d) scene3d.refresh();
     store.set(KEY_CART, cart);
   }
 
-  function change(id, q, from) {
+  function change(id, q) {
     var v = V[id], before = qtyOf(id), had = cart.length;
     if (!v || !setQty(id, q)) return;
     var after = qtyOf(id);
     sentUrl = null;
-    if (after > before) {
-      el.bar.style.setProperty("--lc", v.ui);
-      if (!trayOpen) fly(from, v.ui);
-    }
     sync();
     if (after > before && !had && !trayOpen && !taught) {
       taught = true;
-      toast("Added. Your order is in the bar below.");
+      toast(el.bar ? "Added. Your order is in the bar below." : "Added to your order.");
     } else {
       say(after ? v.name + ", " + after + ". Order total ₹" + R.group(total(cart)) + "." : v.name + " removed.");
     }
@@ -445,6 +419,8 @@ var R = (function () {
     trayOpen = true;
     lastFocus = doc.activeElement;
     clearTimeout(closeTimer);
+    clearTimeout(toastTimer);
+    el.toast.classList.remove("on");             // nothing may sit on top of the send button
     el.tray.hidden = el.shade.hidden = false;
     void el.tray.offsetWidth;                    // so it slides in from the closed position
     root.classList.add("is-tray");
@@ -456,11 +432,11 @@ var R = (function () {
     if (!trayOpen) return;
     trayOpen = false;
     root.classList.remove("is-tray");
-    behind.forEach(function (b) { b.inert = false; });
+    behind.forEach(function (b) { b.inert = b === el.bar ? !cart.length : false; });
     closeTimer = setTimeout(function () {
       el.tray.hidden = el.shade.hidden = true;
       if (sentUrl) { sentUrl = null; renderTray(); }
-    }, 420);
+    }, 280);
     if (restore !== false && lastFocus && lastFocus.focus && doc.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
     lastFocus = null;
   }
@@ -468,13 +444,12 @@ var R = (function () {
   function sameAgain() {
     if (!last || !last.items.length) {
       closeTray(false);
-      toast("No order saved on this device yet. Start one here.");
-      goTo("#range");
+      if (PAGE === "shop") { toast("No order saved on this device yet. Start one here."); win.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); }
+      else location.assign(shopUrl);
       return;
     }
     cart = last.items.map(function (it) { return it.slice(); });
     sentUrl = null;
-    el.bar.style.setProperty("--lc", V[cart[cart.length - 1][0]].ui);
     sync();
     openTray();
     toast("Your last order is back.");
@@ -512,25 +487,24 @@ var R = (function () {
   doc.addEventListener("click", function (e) {
     var t = e.target, b;
     if (!t || !t.closest) return;
-    if ((b = t.closest("[data-add]"))) { var id = b.getAttribute("data-add"); change(id, qtyOf(id) + 1, b); return; }
-    if ((b = t.closest("[data-sub]"))) { var sid = b.getAttribute("data-sub"); change(sid, qtyOf(sid) - 1, null); return; }
-    if ((b = t.closest("[data-remove]"))) { change(b.getAttribute("data-remove"), 0, null); return; }
+    if ((b = t.closest("[data-add]"))) { var id = b.getAttribute("data-add"); change(id, qtyOf(id) + 1); return; }
+    if ((b = t.closest("[data-sub]"))) { var sid = b.getAttribute("data-sub"); change(sid, qtyOf(sid) - 1); return; }
+    if ((b = t.closest("[data-remove]"))) { change(b.getAttribute("data-remove"), 0); return; }
     if ((b = t.closest("[data-variant]"))) { select(b.getAttribute("data-variant")); return; }
-    if ((b = t.closest("[data-product]"))) {
-      var p = P[b.getAttribute("data-product")];
-      if (p) select(remember[p.id] || p.variants[0].id);
-      return;
-    }
-    if ((b = t.closest("[data-step]"))) { if (scene3d) scene3d.go(+b.getAttribute("data-step")); return; }
     if ((b = t.closest("[data-send]"))) { send(e, b); return; }
     if ((b = t.closest("[data-same]"))) { sameAgain(); return; }
-    if ((b = t.closest("[data-close-tray]"))) {
-      var to = b.getAttribute("data-goto");
-      closeTray(!to);
-      if (to) goTo(to);
-      return;
+    if (t.closest("[data-close-tray]")) { closeTray(); return; }
+    if (t.closest("[data-open-tray]")) { openTray(); return; }
+    // Going to a product: the picture you tapped is the one that travels to its page.
+    var a = t.closest("a[href]"), box = a && a.closest(".stripe, .tile, .rate");
+    if (box && !e.defaultPrevented) {
+      $$("img[data-can]").forEach(function (i) { i.style.viewTransitionName = ""; });
+      var img = $("img[data-can]", box);
+      if (img) {
+        if (el.stageImg) el.stageImg.style.viewTransitionName = "none";
+        img.style.viewTransitionName = "can";
+      }
     }
-    if (t.closest("[data-open-tray]")) openTray();
   });
 
   // type a number straight into a quantity box
@@ -543,9 +517,9 @@ var R = (function () {
   doc.addEventListener("change", function (e) {
     var i = e.target;
     if (!is(i, "input[data-qty]")) return;
-    var q = parseInt(i.value, 10);
-    change(i.getAttribute("data-qty"), isNaN(q) ? 0 : q, null);
-    if (doc.contains(i)) i.value = qtyOf(i.getAttribute("data-qty"));
+    var id = i.getAttribute("data-qty"), q = parseInt(i.value, 10);
+    change(id, isNaN(q) ? 0 : q);
+    if (doc.contains(i)) i.value = qtyOf(id);
   });
   doc.addEventListener("focusin", function (e) {
     var i = e.target;
@@ -576,25 +550,69 @@ var R = (function () {
   });
   win.addEventListener("hashchange", fromHash);
 
-  if (cart.length) el.bar.style.setProperty("--lc", V[cart[cart.length - 1][0]].ui);
+  // Coming back to this page with the back button, or after changing the order in another tab.
+  function refresh() {
+    recall();
+    sentUrl = null;
+    if (doc.activeElement !== el.whoName) el.whoName.value = who.name;
+    if (doc.activeElement !== el.whoPlace) el.whoPlace.value = who.place;
+    sync();
+  }
+  win.addEventListener("pageshow", function (e) { if (e.persisted) refresh(); });
+  win.addEventListener("storage", function (e) { if (e.key === KEY_CART || e.key === KEY_LAST || e.key === KEY_WHO) refresh(); });
+
+  // a hairline under the top bar once the page has moved
+  function stuck() { el.top.classList.toggle("is-stuck", (win.pageYOffset || root.scrollTop) > 8); }
+  win.addEventListener("scroll", stuck, { passive: true });
+  stuck();
+
   sync();
   fromHash();
 
   /* ------------------------------------------------------------------ */
-  /* 3D. Loaded after the page is up, and only if the device can do it.  */
+  /* Home: two things happen once, when they first come into view        */
   /* ------------------------------------------------------------------ */
-  function asset(path) { return "assets/" + path + "?v=" + DATA.assetV; }
-  function rimOf(v) { var c = hex(v.ui); return [c[0] / 255, c[1] / 255, c[2] / 255]; }
+  (function () {
+    var chat = $(".chat"), fig = $("#batchFig");
+    if (!chat && !fig) return;
+    function show(node) {
+      if (node === fig) {
+        // uncover the photo only once it is there to be seen
+        var img = $("img", fig);
+        if (img && !img.complete) {
+          img.loading = "eager";
+          var go = function () { fig.classList.add("in"); };
+          img.addEventListener("load", go, { once: true });
+          img.addEventListener("error", go, { once: true });
+          return;
+        }
+      }
+      node.classList.add("in");
+      if (node === chat) setTimeout(function () { chat.classList.add("done"); }, 2400);
+    }
+    if (reduced || !("IntersectionObserver" in win)) { [chat, fig].forEach(function (n) { if (n) show(n); }); return; }
+    var io = new IntersectionObserver(function (seen) {
+      seen.forEach(function (s) { if (s.isIntersecting) { show(s.target); io.unobserve(s.target); } });
+    }, { rootMargin: "0px 0px -12% 0px", threshold: 0.25 });
+    [chat, fig].forEach(function (n) { if (n) io.observe(n); });
+  })();
+
+  /* ------------------------------------------------------------------ */
+  /* The bottle you can turn. Loaded after the page is up, and only if    */
+  /* the device can do it.                                                */
+  /* ------------------------------------------------------------------ */
+  function asset(path) { return ROOT + "assets/" + path + "?v=" + DATA.assetV; }
+  function rimOf(v) { var c = hex(v.c); return [c[0] / 255, c[1] / 255, c[2] / 255]; }
 
   function watchSize(node, fn) {
     if ("ResizeObserver" in win) new ResizeObserver(fn).observe(node);
     else win.addEventListener("resize", fn);
   }
 
-  /* The bottle next to the buy box: sways, turns when you drag it. */
-  function makeHero(Viewer) {
+  /* It sways a little, and turns when you drag it. */
+  function makeStage(Viewer) {
     var canvas = $("#stageGl"), stage = el.stage, view;
-    try { view = new Viewer(canvas, { fit: 0.74, raise: 0.10, reflect: 0.20, shadow: 0.55 }); } catch (e) { return null; }
+    try { view = new Viewer(canvas, { fit: 0.76, raise: 0.02, reflect: 0, shadow: 0.34 }); } catch (e) { return null; }
 
     var shown = null, order = 0, tr = null, raf = 0, lastT = 0, onScreen = true;
     var yaw = 0, vel = 0, base = 0, spin = 0, drag = null, touched = 0;
@@ -769,201 +787,11 @@ var R = (function () {
     return { show: show };
   }
 
-  /* "Pick your usual": one can stays on screen and turns as you scroll,
-     and it comes round wearing the next label. The words, colours, name and
-     price run from the start. The can joins when the viewer has loaded. */
-  function makeScene() {
-    var sec = $("#scents"), scene = $("#scene"), pin = $(".scene-pin", scene), canvas = $("#sceneGl");
-    var lines = $$(".scene-line", scene), dots = $$("#sceneDots button");
-    var elNo = $("#sceneNo"), elName = $("#sceneName"), elPrice = $("#scenePrice"), elCta = $("#sceneCta");
-    var list = DATA.scene.map(function (id) { return V[id]; }), n = list.length;
-    if (n < 2 || !list.every(function (v) { return v.shape === list[0].shape; })) return null;
-
-    var room = win.matchMedia("(min-height: 520px) and (min-width: 320px)");
-    // the same rule as the stylesheet: phones, and tablets held upright
-    var narrow = win.matchMedia("(max-width: 760px), (max-width: 1100px) and (max-aspect-ratio: 1/1)");
-    var Viewer = null, view = null, broken = false;
-    var live = false, near = !("IntersectionObserver" in win), raf = 0, lastT = 0, f = 0, cardAt = -1, pair = "";
-    var tex = [], styles = {}, lineState = [];
-    var base = -0.44;
-    var themes = list.map(function (v) {
-      return v.invert
-        ? { disc: hex(v.disc || "#FFD23F"), bg: hex("#F4F3EF"), fg: hex("#111111"), mu: hex("#5d5c57") }
-        : { disc: hex(v.disc || v.color), bg: hex("#111111"), fg: hex("#F4F3EF"), mu: hex("#A9A8A2") };
-    });
-
-    function loadTex(i) {
-      if (tex[i]) return tex[i].p;
-      var o = tex[i] = { ok: false }, v = list[i];
-      o.p = Promise.all([Viewer.loadImage(asset("t/" + v.id + "-f.webp")), Viewer.loadImage(asset("t/" + v.id + "-b.webp"))])
-        .then(function (a) { o.f = a[0]; o.b = a[1]; o.ok = true; });
-      return o.p;
-    }
-    function setVar(name, value) { if (styles[name] !== value) { styles[name] = value; scene.style.setProperty(name, value); } }
-
-    function card(i) {
-      cardAt = i;
-      var v = list[i], q = qtyOf(v.id);
-      elNo.textContent = "No." + v.p.no + " · " + v.unit;
-      elName.textContent = v.name;
-      elPrice.className = "scene-price" + (v.status === "ready" ? "" : " is-soon");
-      if (v.status === "ready") elPrice.innerHTML = R.money(v.price); else elPrice.textContent = "Coming soon";
-      swap(elCta, v.status === "ready"
-        ? '<button class="btn" type="button" data-add="' + v.id + '">' + (q ? "Add another · " + q + " in" : "Add to my usual") + "</button>"
-        : '<a class="btn" target="_blank" rel="noopener" href="' + R.esc(R.tellLink(SITE, v.p, v)) + '">Tell me when ready</a>');
-      dots.forEach(function (d, j) { if (j === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
-    }
-
-    // The joke is set as big as it can be without running behind the can.
-    function fit() {
-      if (!live) return;
-      var small = narrow.matches;
-      var cr = canvas.getBoundingClientRect(), box = lines[0].parentNode.getBoundingClientRect();
-      // where the can stands inside its canvas: 72% of the height, a bit wider than tall in the three-quarter view
-      var roomW = small ? box.width : cr.left + cr.width / 2 - cr.height * 0.28 - box.left - 20;
-      // wide screens: stay clear of the small print on top (56) and the name and price below (170)
-      var pinH = pin.offsetHeight, roomH = small ? cr.top + cr.height * 0.14 - box.top - 8 : pinH - 226;
-      lines.forEach(function (ln) {
-        var spans = $$("span", ln).filter(function (x) { return x.offsetWidth > 0; });
-        if (!spans.length) return;
-        var size = parseFloat(getComputedStyle(ln).fontSize) || 100, widest = 1;
-        spans.forEach(function (x) { widest = Math.max(widest, x.offsetWidth); });
-        var cap = small ? clamp(pin.offsetWidth * 0.27, 72, 176) : 216;
-        var best = Math.max(28, Math.floor(Math.min(cap, roomW / (widest / size), roomH / (spans.length * 0.92))));
-        var tall = spans.length * 0.92 * best;
-        ln.style.fontSize = best + "px";
-        ln.style.top = small ? "" : Math.round(clamp(pinH / 2, 56 + tall / 2, pinH - 170 - tall / 2) - pinH / 2) + "px";
-      });
-    }
-
-    function geometry() {
-      var r = scene.getBoundingClientRect();
-      var len = Math.max(1, (r.height - pin.offsetHeight) * 0.95 / (n - 1));   // the last bit holds the final can
-      return { top: r.top, len: len };
-    }
-
-    function draw(t) {
-      var k = Math.min(n - 2, Math.floor(f)), u = smooth(0.16, 0.84, f - k), s = Math.sin(Math.PI * u);
-      var A = themes[k], B = themes[k + 1];
-      var m = smooth(0.18, 0.5, u);      // colours have settled by the time the name and price change
-
-      if (view) {
-        var a = tex[k], b = tex[k + 1];
-        if (a && a.ok) {
-          var both = !!(b && b.ok), key = k + (both ? "+" : "");
-          if (key !== pair) {
-            pair = key;
-            view.setTexture(0, a.f); view.setTexture(1, a.b);
-            if (both) { view.setTexture(2, b.f); view.setTexture(3, b.b); }
-          }
-          view.mix = both ? smooth(0.38, 0.62, u) : 0;
-        }
-        view.yaw = base + u * TAU + Math.sin(t * 0.0007) * 0.05;
-        view.tilt = s * 0.09;
-        view.roll = s * -0.035;
-        view.scale = 1 - s * 0.05;
-        view.rim = mixc(rimOf(list[k]), rimOf(list[k + 1]), m);
-        view.draw();
-      }
-
-      setVar("--sc", rgb(mixc(A.disc, B.disc, m)));
-      setVar("--sb", rgb(mixc(A.bg, B.bg, m)));
-      setVar("--sf", rgb(mixc(A.fg, B.fg, m)));
-      setVar("--sm", rgb(mixc(A.mu, B.mu, m)));
-      setVar("--ds", (1 - s * 0.07).toFixed(3));
-
-      for (var i = 0; i < n; i++) {
-        // 0 = in place, towards -1 = leaving, towards 1 = arriving
-        var p = i === k ? -smooth(0, 0.46, u) : i === k + 1 ? 1 - smooth(0.54, 1, u) : 1;
-        var val = Math.abs(p) >= 0.999 ? "x" : p.toFixed(3);
-        if (lineState[i] === val) continue;
-        lineState[i] = val;
-        var ln = lines[i].style;
-        if (val === "x") { ln.visibility = "hidden"; ln.opacity = "0"; }
-        else { ln.visibility = "visible"; ln.opacity = (1 - Math.abs(p)).toFixed(3); ln.setProperty("--p", val); }
-      }
-      var at = u < 0.5 ? k : k + 1;
-      if (at !== cardAt) card(at);
-    }
-
-    function loop(t) {
-      raf = 0;
-      if (!live || !near || doc.hidden) return;
-      var dt = clamp((t - lastT) / 1000, 0.001, 0.05);
-      lastT = t;
-      var g = geometry(), want = clamp(-g.top / g.len, 0, n - 1), d = want - f;
-      f += Math.abs(d) < 0.0005 ? d : d * (1 - Math.pow(0.0006, dt));
-      draw(t);
-      raf = requestAnimationFrame(loop);
-    }
-    function kick() { if (!raf && live && near && !doc.hidden) { lastT = now() - 16; raf = requestAnimationFrame(loop); } }
-
-    // the page changes height when the scene swaps in: keep the reader where they were
-    function setLive(on) {
-      if (on === live) return;
-      var r = sec.getBoundingClientRect(), before = sec.offsetHeight;
-      live = on;
-      sec.classList.toggle("is-live", on);
-      var after = sec.offsetHeight;
-      if (r.bottom <= 0 && after !== before) {
-        var keep = root.style.scrollBehavior;
-        root.style.scrollBehavior = "auto";
-        win.scrollBy(0, after - before);
-        root.style.scrollBehavior = keep;
-      }
-      if (!on) return;
-      if (view) view.resize();
-      fit();
-      var g = geometry();
-      f = clamp(-g.top / g.len, 0, n - 1);
-      pair = ""; cardAt = -1; lineState = [];
-      draw(now());
-      kick();
-    }
-    function arm() { setLive(!broken && room.matches); }
-    function fail() { broken = true; setLive(false); }
-
-    // the viewer has loaded: put the can in
-    function attach(Vw) {
-      Viewer = Vw;
-      Promise.all([Viewer.loadShape(asset("m/" + list[0].shape + ".json")), loadTex(0), loadTex(1)]).then(function (a) {
-        try { view = new Viewer(canvas, { fit: 0.72, floor: false, pitch: 0.05 }); } catch (e) { fail(); return; }
-        view.setShape(list[0].shape, a[0]);
-        for (var i = 2; i < n; i++) loadTex(i).catch(function () { /* that label stays on the one before */ });
-        canvas.addEventListener("webglcontextlost", fail);
-        if (live) { view.resize(); pair = ""; draw(now()); }
-        scene.classList.add("is-3d");
-        kick();
-      }).catch(fail);
-    }
-
-    if ("IntersectionObserver" in win) {
-      new IntersectionObserver(function (s) { near = s[s.length - 1].isIntersecting; kick(); }, { rootMargin: "25% 0px" }).observe(sec);
-    }
-    doc.addEventListener("visibilitychange", kick);
-    watchSize(pin, function () { if (live) { if (view) view.resize(); fit(); kick(); } });
-    if (doc.fonts && doc.fonts.ready) doc.fonts.ready.then(fit);
-    if (room.addEventListener) room.addEventListener("change", arm); else if (room.addListener) room.addListener(arm);
-    arm();
-
-    return {
-      attach: attach,
-      fail: fail,
-      refresh: function () { if (live && cardAt >= 0) card(cardAt); },
-      go: function (i) {
-        if (!live) return;
-        var g = geometry();
-        win.scrollTo({ top: (win.pageYOffset || root.scrollTop) + g.top + clamp(i, 0, n - 1) * g.len + 1, behavior: "smooth" });
-      }
-    };
-  }
-
-  // Can this device do the 3D parts at all? Decided once, before anything is fetched.
+  // Can this device do the 3D part at all? Decided once, before anything is fetched.
   var can3d = (function () {
     var c = navigator.connection;
-    return !/[?&]flat\b/.test(location.search) && !(c && c.saveData) && !!win.WebGLRenderingContext && !!win.Promise;
+    return !!el.stage && !/[?&]flat\b/.test(location.search) && !(c && c.saveData) && !!win.WebGLRenderingContext && !!win.Promise;
   })();
-  if (can3d && !reduced) scene3d = makeScene();
 
   function boot3d() {
     if (!can3d) return;
@@ -972,11 +800,8 @@ var R = (function () {
     s.async = true;
     s.onload = function () {
       var Viewer = win.UsualViewer;
-      if (!Viewer || !Viewer.supported()) { if (scene3d) scene3d.fail(); return; }
-      hero3d = makeHero(Viewer);
-      if (scene3d) { if (hero3d) scene3d.attach(Viewer); else scene3d.fail(); }
+      if (Viewer && Viewer.supported()) stage3d = makeStage(Viewer);
     };
-    s.onerror = function () { if (scene3d) scene3d.fail(); };
     doc.head.appendChild(s);
   }
   function soon(fn) { if ("requestIdleCallback" in win) requestIdleCallback(fn, { timeout: 1500 }); else setTimeout(fn, 250); }
