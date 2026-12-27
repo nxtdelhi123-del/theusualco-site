@@ -133,6 +133,16 @@ reads every page for ruled-out words. It prints what is wrong, or "all good".
 To look at the site yourself: `python3 -m http.server 8770` in this folder, then
 open <http://localhost:8770/>.
 
+## Preview
+
+`preview/` holds a landing-page prototype for review at
+<https://theusualco.in/preview/>. It is one static page with its own files: a
+3D-rendered can that turns with scroll or drag (a turntable of pictures in
+`preview/assets/can/`), no library. It is not linked from the site and asks
+search engines not to list it. The build does not touch it, and
+`tools/check.js` reads it for ruled-out words. Delete the folder once the look
+is decided.
+
 ## Earlier versions
 
 Every earlier version of the site is a commit on `main`. To bring one back,
