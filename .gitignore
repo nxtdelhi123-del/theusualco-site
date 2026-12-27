@@ -1,3 +1,6 @@
+# full-size stills, remade by tools/shoot.js
+art/shots/
+
 __pycache__/
 node_modules/
 .DS_Store

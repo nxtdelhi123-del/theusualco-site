@@ -1,12 +1,12 @@
 /*
- * The Usual Co bottle viewer.
+ * The Usual can viewer.
  *
- * Draws a real 3D bottle from two things made by tools/make_assets.py:
- * a depth grid for the shape (assets/m/<shape>.json) and two pictures per
- * product (front with the label, back with the reorder sticker).
+ * Draws a real 3D can from two things: a depth grid for the shape
+ * (assets/m/<shape>.json) and two pictures per product made by
+ * tools/make_art.py (front with the label, back without).
  *
  * No libraries. WebGL 1. If anything here fails, the page keeps showing the
- * flat picture, so this file is an upgrade and never a requirement.
+ * still picture, so this file is an upgrade and never a requirement.
  */
 (function (global) {
   "use strict";
@@ -325,8 +325,9 @@
       fit: opts.fit || 0.80,
       raise: opts.raise || 0,     // lift the bottle in the frame, as a share of its half height
       floor: opts.floor !== false,
-      reflect: opts.reflect === undefined ? 0.16 : opts.reflect,
+      reflect: opts.reflect === undefined ? 0 : opts.reflect,
       shadow: opts.shadow === undefined ? 0.5 : opts.shadow,
+      shadowColor: opts.shadowColor || [0, 0, 0],
       maxDpr: opts.maxDpr || 2
     };
     this.mesh = null;            // current shape (GL buffers)
@@ -518,7 +519,8 @@
         gl.uniform2f(S.u.uSize, (reach + 300) * s, (reach + 300) * s);
         gl.uniform4f(S.u.uBox, hw * 0.96, hd * 0.96, Math.min(hw, hd) * 0.5, blur);
         gl.uniform1f(S.u.uYaw, this.yaw);
-        gl.uniform4f(S.u.uCol, 0, 0, 0, o.shadow * this.alpha / (1 + lift / 160));
+        var sc = o.shadowColor;
+        gl.uniform4f(S.u.uCol, sc[0], sc[1], sc[2], o.shadow * this.alpha / (1 + lift / 160));
         gl.bindBuffer(gl.ARRAY_BUFFER, this.quad);
         gl.enableVertexAttribArray(this.aQ); gl.vertexAttribPointer(this.aQ, 2, gl.FLOAT, false, 0, 0);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

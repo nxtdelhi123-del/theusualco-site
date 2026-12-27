@@ -1,7 +1,7 @@
-# The Usual Co website
+# The Usual website
 
-The source of <https://theusualco.in>: a brand home page, a shop, and a page for
-each product. A customer picks cleaning liquids and sends the order on WhatsApp.
+The source of <https://theusualco.in>: the store of The Usual Co, Dwarka, New
+Delhi. A buyer picks floor and glass cleaners and sends the order on WhatsApp.
 
 It is a plain static site on GitHub Pages. There is no server, no database and
 no payment. Whatever is pushed to the `main` branch is live about a minute later.
@@ -10,114 +10,130 @@ no payment. Whatever is pushed to the `main` branch is live about a minute later
 
 | Address | What it is |
 | --- | --- |
-| `/` | The home page: what The Usual Co is, the rate card, how ordering works. Nothing is sold on this page. |
-| `/shop/` | Every product with its price and an Add button. |
-| `/shop/<product>/` | One page per product, with a bottle that can be turned. A colour is picked with the address ending, for example `/shop/floor-cleaner/#rose`. |
-| the order tray | Opens over any page from "Your order". It ends in "Send order on WhatsApp". |
+| `/` | Home: the brand, the range (one can at a time, turning as you scroll), how ordering works, the price list, questions. |
+| `/shop/` | Everything on sale, each with its price and an Add to cart button. |
+| `/shop/<product>/` | One page per product, with a pack that can be turned. A scent is picked with the address ending, for example `/shop/floor-cleaner/#floor-white`. |
+| `/about/`, `/contact/` | The brand and how to reach it. |
+| the cart | Opens over any page from "Cart". It ends in "Send order on WhatsApp", which opens WhatsApp with the order typed out. Nothing is sent until the buyer presses send there. |
 
-## Change a price, or mark a product as made
+The cart and the last order are kept in the buyer's own browser, which is what
+makes "Same again" work on the same phone.
 
-Everything the site sells is in **`catalog.json`**.
+## Change a price, a product or a question
 
-1. Open `catalog.json` and find the product.
-2. Change `"price"`. Or, for a product that is now made, change
-   `"status": "soon"` to `"status": "ready"` and add a `"price"`.
-3. Run `node build.mjs` (needs Node 18 or newer, nothing to install).
+Everything the site sells and says about the business is in **`catalog.json`**.
+
+1. Edit `catalog.json`.
+2. Run `node build.mjs` (Node 18 or newer, nothing to install).
+3. Run `node tools/check.js` (see "Check before going live").
 4. Commit and push to `main`.
 
-The `.html` files, `assets/site.css` and `assets/app.js` are written by
-`build.mjs`. Never edit them by hand: the next build overwrites them.
+The `.html` files, `sitemap.xml`, `robots.txt` and the copies in `assets/` of
+`site.css`, `app.js` and `viewer.js` are written by `build.mjs`. Never edit them
+by hand: the next build overwrites them. Edit `src/` and `catalog.json`.
 
-Other things `catalog.json` holds: the WhatsApp number and email (`site`), the
-joke on each label (`line`), each product's page address (`slug`), the order of
-the cans on the colour shelf at the top of the home page (`shelf`: 1 comes
-first, leave it out to keep a product off the shelf), and the questions and
-answers (`faq`).
+In `catalog.json`:
+
+- `site`: name, WhatsApp number, email, place, GST percent.
+- `products`: what is on sale. A product with a `pick` (such as Scent) lets the
+  buyer choose between its `variants`. A variant marked `extra` has no picture
+  of its own and is offered as a line under the main one.
+- `soon`: the "Coming next" tiles.
+- `faq`: the questions on the home page.
+
+A new product also needs its pictures (see "New label artwork").
+
+The picture that shows when the link is shared is a snapshot of the first
+screen, and it has the lowest price on it. After that price, the headline or
+the logo changes, serve the folder on port 8770 (see "New label artwork") and
+run `node tools/shoot_share.js`.
+
+## Words
+
+The owner's rule, to be kept everywhere, including this repository:
+
+- Say what a product is and where it is used, and nothing more. Products are
+  named by their job: floor cleaner, glass cleaner.
+- No claims of any kind about health, safety or results, and no chemical names.
+- No invented reviews, no numbers that have not been measured, no dosage
+  directions.
+
+`tools/check.js` reads every page for the words that are ruled out and fails if
+it finds one.
+
+## Look
+
+The look follows the owner's brand kit: yellow ground, maroon text, pink accent,
+one colour per job (blue Floor, sky Glass, green Dishes), the tally-mark logo,
+Anek Latin (wide and extra bold for headlines) and Anek Devanagari for the Hindi
+job words. The colours are the variables at the top of `src/site.css`. The logo
+is never tilted, outlined or recoloured.
+
+Sizes follow the height of the window as well as its width, so the first screen
+and the product page fit a short laptop window. After a layout change, look at
+1366 x 657 and 390 x 844 at least.
 
 ## What is where
 
 | Path | What it is |
 | --- | --- |
 | `catalog.json` | Products, prices, questions. The one file to edit for everyday changes. |
-| `build.mjs` | Makes every page (`index.html`, `shop/`, `404.html`), `sitemap.xml`, `robots.txt`, `site.webmanifest`, `assets/site.css`, `assets/app.js` and `assets/viewer.js`. |
-| `src/styles.css` | All styling, for every page. |
-| `src/render.js` | Small templates shared by the build and the pages (buy box, quantity buttons, WhatsApp links). |
-| `src/app.js` | The pages' behaviour: the order, the colour picker, the bottle that turns. |
-| `src/viewer.js` | The 3D bottle viewer (WebGL, no library). |
-| `assets/p`, `assets/t`, `assets/m` | Flat pictures, 3D textures and 3D shapes of the bottles. Made by `tools/make_assets.py`. |
-| `assets/fonts` | The web fonts, cut down to the characters the site uses. Made by `tools/make_fonts.py`. Licence in `assets/fonts/LICENSE.txt`. |
-| `assets/icon`, `assets/og.jpg` | Tab icons and the picture shown when the link is shared. Made by `tools/shoot.mjs`. |
-| `art/` | The label artwork from the brand kit: one front view per product, plus the logo. |
-| `tools/` | The scripts above. Not needed for everyday changes. |
+| `build.mjs` | Makes every page, the sitemap, and the published copies of the style sheet and scripts. Also holds the table of addresses from the earlier sites (`MOVED`, `OLD_PICKS`, `OLD_HOME`), so links people saved still land. |
+| `src/site.css` | All styling. |
+| `src/app.js` | The cart, the scent picker, the turning pack and the scroll scene. No libraries. |
+| `src/viewer.js` | The 3D pack viewer (WebGL, no library). |
+| `src/logo.svg`, `src/tally.svg` | The logo and the tally mark, drawn into the pages. |
+| `assets/m` | The 3D shapes of the can and the spray bottle. Carried over unchanged from the earlier site: the scripts that made them are `tools/shapes.py` and `tools/make_assets.py` in commit `9c2604b`. |
+| `assets/t` | The pictures wrapped onto the shapes: plastic, liquid, cap and label. Made by `tools/make_art.py`. |
+| `assets/shots` | Still pictures of the packs, shown before the 3D loads and wherever 3D is not available. Made by `tools/shoot.js` and `tools/pack_shots.py`. |
+| `assets/fonts` | The web fonts, cut down to what the site uses, with their licence. Made by `tools/make_fonts.py`. |
+| `assets/img` | Icons, the picture shown when the link is shared, and the photo of the first batch. The share picture and the PNG icons are made by `tools/shoot_share.js`. |
+| `art/labels` | The brand kit's label print files, as pictures. |
+| `tools/` | The scripts above and `check.js`. Not needed for everyday changes. |
 | `CNAME`, `.nojekyll` | Tell GitHub Pages the domain, and to serve the files as they are. Leave them. |
 
 ## New label artwork
 
-When the labels change, replace the pictures in `art/` (same file names, same
-size, transparent background) and run:
+When a label changes or a product is added:
 
 ```
-pip install pillow numpy scipy fonttools brotli
-python3 tools/make_assets.py     # pictures, textures, 3D shapes, label colours
-node build.mjs                   # the pages pick up the new colours
-node tools/shoot.mjs             # share picture and icons (needs: npm i -D playwright)
+pip install pillow numpy fonttools brotli
+python3 tools/make_art.py                 # label + pack colours -> assets/t
+python3 -m http.server 8770 --bind 127.0.0.1 &
+node tools/shoot.js                       # still pictures from the 3D model -> art/shots
+python3 tools/pack_shots.py               # -> assets/shots
+node build.mjs
 ```
 
-A new product also needs a line in the `VARIANTS` list at the top of
-`tools/make_assets.py`, and an entry in `catalog.json`.
+`tools/make_art.py` lists each pack: its liquid colour, its label picture in
+`art/labels`, and where the label sits. `tools/shoot.js` lists the stills to take.
 
-## How the site works
+## Hindi words and the fonts
 
-- **Order.** The order lives in the browser only (`localStorage`), so it follows
-  the customer from page to page. "Send order" is a normal link to `wa.me` with
-  the order typed out as the message. Nothing reaches The Usual Co until the
-  customer presses send in WhatsApp.
-- **Same again.** The last order sent from a device is remembered on that
-  device, so a repeat order is one tap.
-- **Coming soon.** A product with `"status": "soon"` cannot be ordered. Its
-  button sends a "tell me when it is ready" message instead.
-- **3D.** On a product page the bottle is a real 3D model built from the flat
-  artwork. On a device that cannot do 3D, or that asks for less data, the flat
-  picture stays. Add `?flat` to a product page's address to see that version.
-- **Old links.** Links to the earlier one-page site, such as
-  `theusualco.in/#rose`, are sent on to the right product page.
+The Hindi font is large, so the copy on the site holds only the letters of the
+Hindi words that are typed on the pages. After a new Hindi word goes into
+`catalog.json`, `node build.mjs` says that letters are missing. Then:
 
-## Rules for the content
+```
+python3 tools/make_fonts.py
+node build.mjs
+```
 
-- Prices are before GST and must match the price list sent to customers.
-- No customer reviews, ratings or numbers that are not real.
-- Say only what a product cleans and how it smells. No claims about health or
-  protection of any kind, no test results, no dilution or safety promises, and
-  no chemical names in product names: the cans are "floor cleaner". This is
-  the owner's rule (27 Dec 2026) and it covers every word on the site, the
-  labels shown on it, and the WhatsApp messages it writes.
-- The labels on the site are a preview until the printed labels arrive. The
-  site says so, and it should keep saying so until they do.
+## Check before going live
 
-## The look
+```
+node build.mjs && node tools/check.js
+```
 
-White page, black Anton headlines, Bricolage Grotesque for everything else, and
-one flat colour per product taken from its label. No gradients, shadows or
-glass effects. Motion is short and happens once.
+`tools/check.js` needs [Playwright](https://playwright.dev) with its Chromium.
+It opens every page at a phone and a computer size, walks an order from the
+shop to the WhatsApp message and "Same again", follows the old addresses, and
+reads every page for ruled-out words. It prints what is wrong, or "all good".
 
-## Hosting
-
-- GitHub Pages, branch `main`, root folder, custom domain `theusualco.in`,
-  "Enforce HTTPS" switched on.
-- DNS at GoDaddy: four `A` records for `@` (185.199.108.153 to 185.199.111.153)
-  and a `CNAME` for `www` pointing to `nxtdelhi123-del.github.io`. Email
-  records are separate and must be left alone.
+To look at the site yourself: `python3 -m http.server 8770` in this folder, then
+open <http://localhost:8770/>.
 
 ## Earlier versions
 
-Every earlier version is still in the history of `main`. To bring one back,
-restore its files in a new commit and push it. Never rewrite history.
-
-    git restore --source=b85e5a3 --staged --worktree -- .
-    git commit -m "Go back to the 26 Dec site"
-
-- commit `b85e5a3`: the dark one-page store with 3D bottles (26 Dec 2026). It
-  still has the old product names, so apply the wording rules above before it
-  goes live again.
-- commit `1b134bb`: the dark store page with the first 3D scroll (24 Dec 2026).
-- commit `9ddaa97`: the dark store page without scroll effects (24 Dec 2026).
+Every earlier version of the site is a commit on `main`. To bring one back,
+make a new commit that restores its files. Do not rewrite history.

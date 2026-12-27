@@ -1,643 +1,637 @@
-#!/usr/bin/env node
-/*
- * Builds the site. No dependencies.
- *
- *   node build.mjs
- *
- * Reads   catalog.json (products, prices, questions), assets/meta.json
- *         (label colours measured by tools/make_assets.py) and src/*.
- * Writes  index.html              the home page (the brand, no shop on it)
- *         shop/index.html         every product, with Add buttons
- *         shop/<slug>/index.html  one page per product
- *         404.html, sitemap.xml, robots.txt, site.webmanifest
- *         assets/site.css, assets/app.js, assets/viewer.js
- *
- * Every page is generated. Change catalog.json or src/, never the HTML.
- */
-import fs from "node:fs";
-import path from "node:path";
-import crypto from "node:crypto";
-import { createRequire } from "node:module";
-import { fileURLToPath } from "node:url";
+// Builds the whole site from catalog.json and src/.
+//
+//   node build.mjs
+//
+// Writes the pages (index.html, shop/, about/, contact/, 404.html),
+// sitemap.xml and robots.txt, and copies the stylesheet and scripts
+// to assets/. Never edit those by hand: change catalog.json or src/
+// and run this again.
 
-const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
-const R = require("./src/render.js");
-const read = (p) => fs.readFileSync(path.join(ROOT, p), "utf8");
-const write = (p, s) => {
-  const full = path.join(ROOT, p);
-  fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, s);
-};
-const hash = (s) => crypto.createHash("sha1").update(s).digest("hex").slice(0, 8);
-const { esc, money, icon } = R;
+import { createHash } from 'node:crypto';
+import { mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const catalog = JSON.parse(read("catalog.json"));
-const meta = JSON.parse(read("assets/meta.json"));
-const site = catalog.site;
-const YEAR = 2026;
+const ROOT = dirname(fileURLToPath(import.meta.url));
+const cat = JSON.parse(readFileSync(join(ROOT, 'catalog.json'), 'utf8'));
+const site = cat.site;
+const logo = readFileSync(join(ROOT, 'src', 'logo.svg'), 'utf8').trim();
+const tally = readFileSync(join(ROOT, 'src', 'tally.svg'), 'utf8').trim();
 
-/* ---------- catalog: add the colours measured from the artwork ---------- */
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const rupee = (n) => '₹' + Number(n).toLocaleString('en-IN');
+const wa = (text) => `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(text)}`;
 
-function luminance(hex) {
-  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+// ---- files that are copied, with a short fingerprint so browsers refetch them when they change
+function publish(from, to) {
+  const buf = readFileSync(join(ROOT, from));
+  mkdirSync(dirname(join(ROOT, to)), { recursive: true });
+  writeFileSync(join(ROOT, to), buf);
+  return '/' + to + '?v=' + createHash('sha1').update(buf).digest('hex').slice(0, 8);
 }
-const contrast = (a, b) => { const x = luminance(a) + 0.05, y = luminance(b) + 0.05; return x > y ? x / y : y / x; };
+const CSS = publish('src/site.css', 'assets/site.css');
+const APP = publish('src/app.js', 'assets/app.js');
+const VIEWER = publish('src/viewer.js', 'assets/viewer.js');
 
-const products = catalog.products.map((p) => {
-  if (!/^[a-z0-9-]+$/.test(p.slug || "")) throw new Error(p.id + " needs a slug made of small letters, digits and dashes");
-  return {
-    ...p,
-    variants: p.variants.map((v) => {
-      const m = meta[v.id];
-      if (!m) throw new Error("No artwork for variant " + v.id + ". Add it to tools/make_assets.py and run it.");
-      if (v.status === "ready" && !(v.price > 0)) throw new Error(v.id + " is ready but has no price");
-      // c is the product's flat colour (the label colour unless the catalog names another), on is the text set on it
-      const c = v.ui || m.label;
-      const on = contrast(c, "#111111") >= contrast(c, "#FFFFFF") ? "#111111" : "#FFFFFF";
-      if (contrast(c, on) < 4.5) throw new Error(v.id + ": text on " + c + " would be hard to read (" + contrast(c, on).toFixed(2) + ":1). Pick another ui colour.");
-      return { ...v, pid: p.id, shape: m.shape, c, on, fw: m.fw, fh: m.fh };
-    }),
-  };
-});
-const variants = products.flatMap((p) => p.variants.map((v) => ({ p, v })));
-const ready = variants.filter((x) => x.v.status === "ready");
-const soon = variants.filter((x) => x.v.status !== "ready");
-const shelf = variants.filter((x) => x.v.shelf).sort((a, b) => a.v.shelf - b.v.shelf);
-const tint = (v) => `--c:${v.c};--on:${v.on}`;
-const GST = site.gstPercent;
+// ---- products
+const variants = [];
+for (const p of cat.products) {
+  for (const v of p.variants) {
+    variants.push({
+      ...v, product: p,
+      title: p.pick ? `${p.name}, ${v.name}` : (v.extra ? `${p.name}, ${v.name.toLowerCase()}` : p.name),
+      picture: v.extra ? null : v.id,
+      href: `/shop/${p.slug}/#${v.id}`,
+    });
+  }
+}
+const byId = Object.fromEntries(variants.map((v) => [v.id, v]));
 
-const waChat = R.wa(site, "Hi The Usual Co, I would like to place an order.");
-const waQuote = R.wa(site, "Hi The Usual Co, please send me your full housekeeping list and a quote.");
-const waBulk = R.wa(site, "Hi The Usual Co, I need 50 cans or more. What is your big-order rate?");
-const waShare = "https://wa.me/?text=" + encodeURIComponent("Floor and glass cleaners for hotels, restaurants and offices in Delhi. You order on WhatsApp: " + site.url);
-
-/* ---------- small pieces ---------- */
-
-const lineText = (v) => v.line.join(" ");
-const pic = (root, v, small, extra = "") => {
-  const h = small ? 200 : v.fh, w = small ? Math.round((v.fw * 200) / v.fh) : v.fw;
-  // a 500 ml bottle stands shorter than a 5 L can wherever the two are shown side by side
-  const k = small ? 1 : { can: 1, spray: 0.88 }[v.shape] || 0.74;
-  return `<img src="${root}assets/p/${v.id}${small ? "-s" : ""}.webp" width="${w}" height="${h}"${k < 1 ? ` style="--k:${k}"` : ""} ${extra}>`;
+// Address endings from the earlier sites, so a link someone saved still opens the right thing:
+// theusualco.in/#rose and theusualco.in/shop/floor-cleaner/#rose both mean the Rose can.
+const OLD_PICKS = {
+  rose: 'floor-rose', passionfruit: 'floor-passionfruit', blue: 'floor-fountain-blue', white: 'floor-white',
+  glass: 'glass-spray', glass5: 'glass-refill',
 };
-const alt = (p, v) => `${v.unit} of The Usual Co ${R.fullName(p, v).toLowerCase()}`;
-// the part of the full name the short label leaves out, for screen readers
-const rest = (p, v) => (p.variants.length > 1 && p.id !== "glass" ? " " + p.name.toLowerCase() : p.id === "glass" ? " cleaner" : " floor cleaner") + ", " + v.unit;
-const shortName = (p, v) => (p.variants.length > 1 && p.id !== "glass" ? v.label : p.name.split(" ")[0]);
+const OLD_HOME = {
+  ...Object.fromEntries(Object.entries(OLD_PICKS).map(([was, id]) => [was, byId[id].href])),
+  shop: '/shop/', scents: '/shop/floor-cleaner/', scented: '/shop/floor-cleaner/', camphor: '/shop/floor-cleaner/',
+  gap: '/shop/floor-cleaner/', dish: '/shop/', hand: '/shop/', car: '/shop/', how: '/#order', faq: '/#questions',
+};
+for (const id of Object.values(OLD_PICKS)) if (!byId[id]) throw new Error(`OLD_PICKS points at ${id}, which is not in catalog.json`);
+const fromCan = Math.min(...variants.filter((v) => v.product.shape === 'can' && !v.extra).map((v) => v.price));   // cheapest 5 L can
 
-const symbols = `
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-<symbol id="logo" viewBox="58 46 850 150"><g transform="translate(60,48) scale(2.6)"><rect x="2" y="2" width="36" height="52" rx="6" fill="none" stroke="currentColor" stroke-width="4"/><path d="M2 24H38V48A6 6 0 0 1 32 54H8A6 6 0 0 1 2 48Z" fill="currentColor"/></g><path fill="currentColor" d="${read("src/logo-wordmark.txt").trim()}"/></symbol>
-<symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></symbol>
-<symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 2v12M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
-<symbol id="i-minus" viewBox="0 0 16 16"><path d="M2 8h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
-<symbol id="i-close" viewBox="0 0 20 20"><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></symbol>
-<symbol id="i-check" viewBox="0 0 16 16"><path d="M2.5 8.5l3.5 3.5 7.5-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
-<symbol id="i-ticks" viewBox="0 0 18 12"><path d="M1 6.5l3.2 3.300L11 2.200M7.200 9.300l.6.5L14.600 2.200" stroke="currentColor" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
-<symbol id="i-turn" viewBox="0 0 20 20"><path d="M3 10c0-2.2 3.1-4 7-4s7 1.800 7 4-3.100 4-7 4c-.7 0-1.400-.1-2-.2M9.500 11.500L7.700 13.800l2.600 1.500" stroke="currentColor" stroke-width="1.600" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
-</svg>`;
+// what the script needs to know about the catalogue
+const forScript = {
+  wa: site.whatsapp,
+  viewer: VIEWER,
+  was: OLD_PICKS,
+  variants: Object.fromEntries(variants.map((v) => [v.id, { t: v.title, u: v.unit, p: v.price, pic: v.picture, shape: v.product.shape, job: v.product.colour }])),
+};
 
-/* ---------- the frame every page shares ---------- */
-
-const css = read("src/styles.css");
-const minCss = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").replace(/\s*([{};,])\s*/g, "$1").replace(/:\s+/g, ":").replace(/;}/g, "}").trim();
-const viewerSrc = read("src/viewer.js");
-const appSrc = read("src/render.js").replace(/\nif \(typeof module[\s\S]*$/, "\n") + "\n" + read("src/app.js");
-write("assets/site.css", minCss + "\n");
-write("assets/viewer.js", viewerSrc);
-write("assets/app.js", appSrc);
-
-// what the page script needs to know about the catalog
-const pageData = (root, extra = {}) => ({
-  site,
-  root,
-  viewer: root + "assets/viewer.js?v=" + hash(viewerSrc),
-  assetV: hash(JSON.stringify(meta)),
-  products: products.map((p) => ({
-    id: p.id, slug: p.slug, name: p.name, pick: p.pick,
-    variants: p.variants.map((v) => ({
-      id: v.id, label: v.label, unit: v.unit, price: v.price, status: v.status, note: v.note, line: v.line,
-      shape: v.shape, c: v.c, on: v.on, fw: v.fw, fh: v.fh,
-    })),
-  })),
-  ...extra,
-});
-
-// An address typed with http:// lands on https://. GitHub does this too; this covers a stale link opened from a cache.
-const httpsJump = `<script>if(location.protocol==="http:"&&/(^|\\.)theusualco\\.in$/.test(location.hostname))location.replace("https://theusualco.in"+location.pathname+location.search+location.hash)</script>`;
-
-const head = ({ root, title, description, url, ogTitle, ogAlt, extra = "", noindex = false }) => `<meta charset="utf-8">
-${httpsJump}
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FFFFFF">
-<meta name="color-scheme" content="light">
+// ---- shared pieces
+function head({ title, desc, path, image = '/assets/img/og.jpg', extra = '' }) {
+  const url = site.url.replace(/\/$/, '') + path;
+  return `<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
-<meta name="description" content="${esc(description)}">${noindex ? '\n<meta name="robots" content="noindex">' : `
+<meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
+<meta name="theme-color" content="#FFC72E">
+<meta name="color-scheme" content="only light">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(site.name)}">
-<meta property="og:title" content="${esc(ogTitle || title)}">
-<meta property="og:description" content="${esc(description)}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${url}">
-<meta property="og:image" content="${site.url}assets/og.jpg">
+<meta property="og:image" content="${site.url.replace(/\/$/, '')}${image}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="${esc(ogAlt || "Seven cans and bottles of The Usual Co cleaners on colour stripes, under the words: Your usual. One message away.")}">
-<meta property="og:locale" content="en_IN">
-<meta name="twitter:card" content="summary_large_image">`}
-<link rel="icon" href="${root}assets/icon/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="icon" href="${root}assets/icon/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="${root}assets/icon/apple-touch-icon.png">
-<link rel="manifest" href="${root}site.webmanifest">
-<link rel="preload" href="${root}assets/fonts/anton.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="${root}assets/fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="${root}assets/site.css?v=${hash(minCss)}">${extra}`;
+<meta property="og:image:alt" content="The usual, please. Three five litre cans of The Usual floor cleaner.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
+<link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="${CSS}">
+<noscript><style>[data-buy], [data-cart-open] { display: none !important; }</style></noscript>${extra}
+</head>`;
+}
 
-const header = (root, here) => {
-  const home = root || "./";
-  const cur = (k) => (k === here ? ' aria-current="page"' : "");
-  return `
-<header class="top" id="top">
-  <div class="wrap top-in">
-    <a class="brand" href="${home}" aria-label="The Usual Co, home"><svg class="logo" role="img" aria-label="the usual co."><use href="#logo"/></svg></a>
-    <nav class="nav" aria-label="Main">
-      <a href="${root}shop/"${cur("shop")}>Shop</a><a class="nav-more" href="${home}#how">How it works</a><a class="nav-more" href="${home}#faq">Questions</a>
-    </nav>
-    <button class="order-btn" type="button" data-open-tray id="orderBtn"><span>Your order</span> <b class="order-n" id="orderN" hidden>0</b><span class="sr" id="orderSr">, empty</span></button>
-  </div>
+const NAV = [
+  ['/shop/', 'Shop'],
+  ['/#order', 'How to order'],
+  ['/about/', 'About'],
+  ['/contact/', 'Contact'],
+];
+
+function header(path) {
+  const links = NAV.map(([href, label]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ''}>${label}</a>`).join('\n    ');
+  return `<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+<p class="strip">Free delivery in Dwarka. GST bill with every order.</p>
+<noscript><p class="strip strip-plain">The cart needs JavaScript, which is switched off in this browser. To order, <a href="${wa('Hi The Usual, I would like to order.')}">message us on WhatsApp</a>.</p></noscript>
+<div class="top">
+  <a class="brand" href="/" aria-label="${esc(site.name)}, home">${logo}</a>
+  <nav class="nav" id="menu" aria-label="Main">
+    ${links}
+  </nav>
+  <button class="cart" type="button" data-cart-open aria-haspopup="dialog">Cart <b data-cart-count>0</b></button>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+</div>
 </header>`;
-};
+}
 
-// the closing block and footer, on every page
-const footer = (root, here) => {
-  const home = root || "./";
-  // on the shop itself a button to the shop would lead nowhere, so it goes back up to the products
-  const second = here === "shop"
-    ? `<a class="btn btn-line btn-big" href="#main">Back to the top</a>
-      <p>One tap brings back your last order.</p>`
-    : `<a class="btn btn-line btn-big" href="${root}shop/">Open the shop</a>
-      <p>One tap brings back your last order. First time here? Start in the shop.</p>`;
-  return `
-<footer class="end">
-  <div class="wrap">
-    <p class="display end-big">Running low?</p>
-    <div class="end-row">
-      <button class="btn btn-ink btn-big" type="button" data-same>Same again</button>
-      ${second}
-    </div>
-    <div class="foot-cols">
-      <div><h2>Order</h2><ul><li><a href="${esc(waChat)}" target="_blank" rel="noopener">WhatsApp ${esc(site.whatsappPretty)}</a></li><li><a href="mailto:${site.email}">${site.email}</a></li><li><a href="${esc(waShare)}" target="_blank" rel="noopener">Send this site to a friend</a></li></ul></div>
-      <div><h2>Shop</h2><ul>${products.map((p) => `<li><a href="${root}shop/${p.slug}/">${esc(p.name)}</a></li>`).join("")}</ul></div>
-      <div><h2>Find us</h2><p>${esc(site.name)}<br>${esc(site.place)}<br>Free delivery in Dwarka</p><ul><li><a href="${home}#how">How it works</a></li><li><a href="${home}#faq">Questions</a></li></ul></div>
-      <div><h2>Small print</h2><p>Prices are before ${GST}% GST. Labels shown are a preview. Printed labels are on the way.</p></div>
-    </div>
-    <p class="legal"><span>© <span id="year">${YEAR}</span> ${esc(site.name)}</span><span>The usual, please.</span></p>
+function footer() {
+  return `<section class="again" aria-labelledby="again-title">
+  <div class="again-in">
+    <h2 id="again-title">Same again?</h2>
+    <p data-again-none>Send your order on WhatsApp. We reply with your delivery day.</p>
+    <p data-again-last hidden>Last time: <span data-last-text></span></p>
+    <p class="again-act">
+      <button class="btn is-light" type="button" data-last-fill data-again-last hidden>Same again</button>
+      <a class="btn is-light" href="/shop/" data-again-none>Open the shop</a>
+      <a class="again-chat" href="/shop/" data-again-last hidden>Open the shop</a>
+      <a class="again-chat" href="${wa('Hi The Usual, I would like to order.')}" target="_blank" rel="noopener">Message us on WhatsApp</a>
+    </p>
   </div>
-</footer>`;
-};
+</section>
+<footer class="foot">
+  <div class="foot-in">
+    <a class="foot-brand" href="/" aria-label="${esc(site.name)}, home">${logo}</a>
+    <nav class="foot-nav" aria-label="Footer">
+      <div>
+        <h2>Shop</h2>
+        <a href="/shop/floor-cleaner/">Floor cleaner</a>
+        <a href="/shop/glass-cleaner/">Glass cleaner</a>
+        <a href="/#prices">Price list</a>
+      </div>
+      <div>
+        <h2>Help</h2>
+        <a href="/#order">How to order</a>
+        <a href="/#questions">Questions</a>
+        <a href="/about/">About</a>
+      </div>
+      <div>
+        <h2>Contact</h2>
+        <a href="${wa('Hi The Usual')}" target="_blank" rel="noopener">WhatsApp ${esc(site.whatsappPretty)}</a>
+        <a href="mailto:${site.email}">${site.email}</a>
+        <span>${esc(site.place)}</span>
+      </div>
+    </nav>
+    <p class="foot-fine">Prices are before ${site.gstPercent}% GST. © 2026 ${esc(site.business)}.</p>
+  </div>
+</footer>
 
-// the order: a bar at the bottom of the shop pages, and the tray that opens over any page
-const orderUi = (root, withBar) => `${withBar ? `
-<section class="bar" id="bar" aria-label="Your order" inert>
-  <div class="wrap bar-in">
-    <button class="bar-sum" type="button" data-open-tray><b id="barTotal">${money(0)}</b><span id="barNote">Nothing yet</span></button>
-    <button class="btn btn-wa" type="button" data-open-tray>${icon("wa")}<span>Send order</span></button>
+<dialog class="drawer" id="cart" aria-labelledby="cart-title">
+  <div class="drawer-head">
+    <h2 id="cart-title">Your cart</h2>
+    <button class="drawer-close" type="button" data-cart-close>Close</button>
   </div>
-</section>` : ""}
-<div class="shade" id="shade" hidden></div>
-<div class="tray" id="tray" role="dialog" aria-modal="true" aria-labelledby="trayH" hidden>
-  <div class="tray-head"><h2 class="display" id="trayH">Your order.</h2><button class="tray-x" type="button" data-close-tray aria-label="Close">${icon("close")}</button></div>
-  <div class="tray-body">
-    <div id="trayLines"></div>
-    <form class="who" id="trayWho" novalidate hidden>
-      <label class="field"><span>Your name or business (optional)</span><input id="whoName" name="name" type="text" autocomplete="name" maxlength="80" enterkeyhint="next"></label>
-      <label class="field"><span>Delivery address or area (optional)</span><input id="whoPlace" name="address" type="text" autocomplete="street-address" maxlength="160" enterkeyhint="done"></label>
-      <p class="fine">Saved only on this device, so it is filled in next time.</p>
-    </form>
+  <div class="drawer-body">
+    <p class="drawer-empty" data-cart-empty>Your cart is empty. <a href="/shop/">Open the shop</a></p>
+    <p class="drawer-empty" data-cart-sent hidden>Your order is open in WhatsApp. Press send there, and we will reply with your delivery day.</p>
+    <ul class="lines" data-cart-lines></ul>
+    <div class="last" data-last hidden>
+      <p>Last time: <span data-last-text></span></p>
+      <button class="btn is-ghost" type="button" data-last-fill>Same again</button>
+    </div>
   </div>
-  <div class="tray-foot" id="trayFoot" hidden>
-    <p class="tray-bulk" id="trayBulk" hidden>That is 50 or more. Your message asks for the big-order rate.</p>
-    <p class="tray-total"><span>Total before GST</span><b id="trayTotal">${money(0)}</b></p>
-    <a class="btn btn-wa btn-big btn-wide" id="traySend" data-send target="_blank" rel="noopener" href="${esc(waChat)}">${icon("wa")}Send order on WhatsApp</a>
-    <p class="fine">WhatsApp opens with your order typed out. Nothing is sent until you press send there. ${GST}% GST is added on the bill.</p>
+  <div class="drawer-foot" data-cart-foot hidden>
+    <p class="total"><span>Total before GST</span> <b data-cart-total>₹0</b></p>
+    <p class="fine">${site.gstPercent}% GST is added on the bill. Delivery in Dwarka is free.</p>
+    <a class="btn is-wide" data-cart-send href="${wa('Hi The Usual')}" target="_blank" rel="noopener">Send order on WhatsApp</a>
+    <p class="fine">WhatsApp opens with your order typed out. Nothing is sent until you press send there.</p>
   </div>
+</dialog>
+
+<div class="orderbar" data-orderbar hidden>
+  <p><b data-cart-count>0</b> <span data-cart-noun>items</span> in your cart, <b data-cart-total>₹0</b></p>
+  <button class="btn is-light" type="button" data-cart-open>View cart</button>
 </div>
-<div class="toast" id="toast" aria-hidden="true"></div>
-<div class="sr" id="live" role="status" aria-live="polite"></div>`;
+<p class="sr" role="status" aria-live="polite" data-live></p>
 
-const noscript = `<noscript><p class="nojs">To order, message us on WhatsApp: <a href="${esc(waChat)}">${esc(site.whatsappPretty)}</a></p></noscript>`;
-
-// Chrome fetches a page the pointer rests on, so it opens at once
-const speculation = (root) => `<script type="speculationrules">${JSON.stringify({ prefetch: [{ where: { and: [{ href_matches: "/*" }, { not: { href_matches: "/assets/*" } }] }, eagerness: "moderate" }] })}</script>`;
-
-const doc = ({ root, here, cls, headHtml, main, bar, data, ld }) => `<!DOCTYPE html>
-<!-- Generated by build.mjs from catalog.json and src/. Do not edit this file by hand. -->
-<html lang="en-IN">
-<head>
-${headHtml}
-${ld.map((x) => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, "\\u003c")}</script>`).join("\n")}
-</head>
-<body class="${cls}">
-<a class="skip" href="#main">Skip to the content</a>
-${symbols}
-${header(root, here)}
-<main id="main">
-${main}
-</main>
-${footer(root, here)}
-${orderUi(root, bar)}
-${noscript}
-<script type="application/json" id="catalog">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>
-<script src="${root}assets/app.js?v=${hash(appSrc)}" defer></script>
-${speculation(root)}
+<script type="application/json" id="catalog">${JSON.stringify(forScript).replace(/</g, '\\u003c')}</script>
+<script src="${APP}" defer></script>
 </body>
 </html>
 `;
+}
 
-const store = {
-  "@type": "Store",
-  "@id": site.url + "#store",
-  name: site.name,
-  url: site.url,
-  image: site.url + "assets/og.jpg",
-  logo: site.url + "assets/icon/icon-512.png",
-  email: site.email,
-  telephone: "+" + site.whatsapp,
-  address: { "@type": "PostalAddress", addressLocality: "Dwarka", addressRegion: "Delhi", addressCountry: "IN" },
-  areaServed: { "@type": "City", name: "Delhi" },
-  priceRange: "₹",
-};
-const offer = (p, v) => ({
-  "@type": "Offer",
-  url: site.url + "shop/" + p.slug + "/" + (p.variants.length > 1 ? "#" + v.id : ""),
-  priceCurrency: "INR",
-  price: v.price,
-  availability: "https://schema.org/" + (/made to order/i.test(v.note || "") ? "MadeToOrder" : "InStock"),
-  seller: { "@id": site.url + "#store" },
-});
+// add button + stepper for one variant
+function buy(id, label = 'Add') {
+  return `<div class="buy" data-buy="${id}">
+          <button class="btn" type="button" data-add>${label}</button>
+          <div class="qty" role="group" hidden>
+            <button type="button" data-dec aria-label="One less">−</button>
+            <output data-n aria-live="off">1</output>
+            <button type="button" data-inc aria-label="One more">+</button>
+          </div>
+        </div>`;
+}
 
-/* ---------- a product tile, used on the shop page and under each product ---------- */
+function chip(v) {
+  return `<span class="chip" style="--chip:${v.chip}">${esc(v.name)}</span>`;
+}
 
-const tile = (root, { p, v }) => {
-  const name = R.fullName(p, v), url = R.href(root, p, v), isReady = v.status === "ready";
-  const unit = p.id === "glass" ? v.unit : v.unit + (v.note ? " · " + v.note : "");
-  return `<li class="tile${isReady ? "" : " is-soon"}" data-tile="${v.id}" style="${tint(v)}">
-      <a class="tile-pic" href="${url}" tabindex="-1" aria-hidden="true">${pic(root, v, false, `alt="" loading="lazy" decoding="async" data-can="${v.id}"`)}</a>
-      <h3><a href="${url}">${esc(v.listName || name)}</a></h3>
-      <p class="tile-unit">${esc(unit)}${p.id === "glass" && v.note ? " · " + esc(v.note) : ""}</p>
-      <div class="tile-buy">${isReady
-        ? `<span class="tile-price">${money(v.price)}</span><span class="tile-ctl" data-ctl="${v.id}">${R.ctl(p, v, 0)}</span>`
-        : `<span class="tile-price">Soon</span><a class="btn btn-line" href="${esc(R.tellLink(site, p, v))}" target="_blank" rel="noopener" aria-label="Tell me when ${esc(name)} is ready">Tell me</a>`}</div>
+// tag: the heading level that fits where the card sits on the page
+function card(v, tag = 'h3') {
+  const p = v.product;
+  const sub = p.pick === 'Scent' ? chip(v) : `<span class="card-size">${esc(v.unit)}</span>`;
+  return `<li class="card">
+      <a class="card-pic" href="${v.href}" tabindex="-1" aria-hidden="true">
+        <img src="/assets/shots/card-${v.picture}.webp" width="700" height="900" alt="" loading="lazy" decoding="async">
+      </a>
+      <div class="card-text">
+        <${tag} class="card-name"><a href="${v.href}">${esc(p.name)}</a></${tag}>
+        <p class="card-sub">${sub}${p.pick === 'Scent' ? ` <span class="card-size">${esc(v.size)}</span>` : ''}</p>
+        <p class="card-price">${rupee(v.price)}</p>
+        ${buy(v.id)}
+      </div>
     </li>`;
-};
+}
 
-/* ====================================================================== */
-/* Home: the brand. No shop on it.                                         */
-/* ====================================================================== */
+const shelf = variants.filter((v) => !v.extra);
 
-function homePage() {
-  const root = "";
-  const title = "The Usual Co | Floor and glass cleaners in Delhi";
-  const description = "Floor cleaner and glass cleaner for hotels, restaurants, offices and societies in Delhi. Order on WhatsApp. Free delivery in Dwarka.";
+// ---- home
+function home() {
+  const steps = ['floor-rose', 'floor-passionfruit', 'floor-white', 'glass-spray'].map((id) => byId[id]);
+  const stepHtml = steps.map((v, i) => {
+    const p = v.product;
+    return `<li class="step${i === 0 ? ' is-on' : ''}" data-step data-pic="${v.picture}" data-shape="${p.shape}" data-job="${p.colour}">
+        <div class="step-text">
+          <p class="step-word">${esc(p.job)} <span lang="hi">${p.hindi}</span></p>
+          <p class="step-name">${p.pick === 'Scent' ? chip(v) + ' ' : ''}${esc(p.name)}, ${esc(v.unit)}</p>
+          <div class="step-buy">
+            <b class="price">${rupee(v.price)}</b>
+            ${buy(v.id, 'Add to cart')}
+          </div>
+        </div>
+        <img class="step-pic" src="/assets/shots/card-${v.picture}.webp" width="700" height="900" alt="${esc(v.title)}, ${esc(v.unit)}" loading="lazy" decoding="async">
+      </li>`;
+  }).join('\n      ');
 
-  const hero = `
-<section class="hero" aria-labelledby="h1">
-  <div class="wrap hero-copy">
-    <h1 class="display" id="h1"><span class="ln">Your usual.</span> <span class="ln">One message</span> <span class="ln">away.</span></h1>
-    <div class="hero-side">
-      <p>Floor and glass cleaners for Delhi’s hotels, restaurants, offices and societies. Pick what you use and send it to us on WhatsApp.</p>
-      <div class="hero-cta"><a class="btn btn-ink btn-big" href="shop/">Open the shop</a><a class="btn btn-line btn-big" href="#how">How it works</a></div>
+  const priceRows = [
+    ['Floor cleaner, White', '5 L can', byId['floor-white'].price, ''],
+    ['Floor cleaner, Rose, Passionfruit or Fountain Blue', '5 L can', byId['floor-rose'].price, ''],
+    ['Glass cleaner', '500 ml spray bottle', byId['glass-spray'].price, ''],
+    ['Glass cleaner, refill can', '5 L can', byId['glass-refill'].price, 'Made to order'],
+  ].map(([name, size, price, note]) => `<tr>
+          <th scope="row">${esc(name)}${note ? ` <small>${esc(note)}</small>` : ''}</th>
+          <td>${esc(size)}</td>
+          <td class="num">${rupee(price)}</td>
+        </tr>`).join('\n        ');
+
+  // each one is drawn like its label: the brand, the job word in English and Hindi, the product
+  const soon = cat.soon.map((s) => `<li class="soon soon-${s.colour}">
+        <span class="soon-logo" aria-hidden="true">${logo}</span>
+        <p class="soon-word">${esc(s.job)}${s.hindi ? ` <span lang="hi">${s.hindi}</span>` : ''}</p>
+        <div class="soon-foot">
+          <div>
+            <h3>${esc(s.name)}</h3>
+            <p>${esc(s.use)}</p>
+          </div>
+          <a href="${wa(`Hi The Usual, tell me when this is ready: ${s.name}.`)}" target="_blank" rel="noopener" aria-label="Tell me when it is ready: ${esc(s.name)}">Tell me when it is ready</a>
+        </div>
+      </li>`).join('\n      ');
+
+  const faq = cat.faq.map((f) => `<details>
+        <summary>${esc(f.q)}</summary>
+        <p>${esc(f.a)}</p>
+      </details>`).join('\n      ');
+
+  const sample = `Hi The Usual, here is my order:
+2 x Floor cleaner, Rose, 5 L can = ${rupee(2 * byId['floor-rose'].price)}
+1 x Glass cleaner, 500 ml spray bottle = ${rupee(byId['glass-spray'].price)}
+Total before GST: ${rupee(2 * byId['floor-rose'].price + byId['glass-spray'].price)}`;
+
+  return head({
+    title: 'The Usual. Floor and glass cleaners for hotels, restaurants and offices in Delhi',
+    desc: `Floor cleaner in 5 L cans from ${rupee(fromCan)} and glass cleaner in 500 ml sprays at ${rupee(byId['glass-spray'].price)}. Order on WhatsApp, free delivery in Dwarka, GST bill with every order.`,
+    path: '/',
+    extra: `
+<script>(function(){var m=${JSON.stringify(OLD_HOME)},h=location.hash.slice(1);if(m.hasOwnProperty(h))location.replace(m[h])})()</script>`,
+  }) + `
+${header('/')}
+<main id="main">
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>The usual,<br>please.</h1>
+      <p>Floor and glass cleaners for hotels, restaurants and offices in Delhi. Order on WhatsApp, then reorder with one message.</p>
     </div>
-  </div>
-  <ul class="shelf" aria-label="On the shelf">
-    ${shelf.map(({ p, v }, i) => `<li><a class="stripe" href="${R.href(root, p, v)}" style="${tint(v)};--d:${[0, 40, 70, 110, 140, 190, 220][i % 7]}ms">
-      <span class="stripe-name">${esc(shortName(p, v))}<span class="sr">${esc(rest(p, v))}</span></span>
-      ${pic(root, v, false, `alt="" decoding="async" data-can="${v.id}"${i < 4 ? ' fetchpriority="high"' : ""}`)}
-    </a></li>`).join("\n    ")}
-  </ul>
-</section>`;
-
-  const mark = (id, words) => { const v = variants.find((x) => x.v.id === id).v; return `<mark style="${tint(v)}">${words}</mark>`; };
-  const about = `
-<section class="about" aria-labelledby="aboutH">
-  <div class="wrap about-grid">
-    <div>
-      <h2 class="sr" id="aboutH">What The Usual Co is</h2>
-      <p class="lead">The Usual Co makes the cleaning liquids a building runs out of every month: floor cleaner in ${mark("rose", "rose")}, ${mark("passionfruit", "passionfruit")} and ${mark("blue", "fountain blue")}, a plain ${mark("white", "white")} one, and ${mark("glass", "glass cleaner")}.</p>
-      <p class="lead">We mix and fill every can ourselves in Delhi. You order in one WhatsApp message. Next month, same again.</p>
+    <div class="hero-act">
+      <a class="btn" href="/shop/">Shop the range</a>
+      <span>From ${rupee(fromCan)} for 5 L, before GST</span>
     </div>
-    <dl class="spec">
-      <div><dt>Made</dt><dd>Mixed and filled by us in Delhi</dd></div>
-      <div><dt>Packs</dt><dd>5 L cans and 500 ml spray bottles</dd></div>
-      <div><dt>Order</dt><dd>On WhatsApp, <a href="${esc(waChat)}" target="_blank" rel="noopener">${esc(site.whatsappPretty)}</a></dd></div>
-      <div><dt>Delivery</dt><dd>Free in Dwarka. Elsewhere in Delhi, ask us</dd></div>
-      <div><dt>Bill</dt><dd>GST bill with every order</dd></div>
-      <div><dt>Big orders</dt><dd>50 cans or more? Ask for the big-order rate</dd></div>
-    </dl>
-  </div>
-</section>`;
+    <div class="hero-cans">
+      <img class="back-l" src="/assets/shots/hero-white.webp" width="1050" height="1350" alt="" decoding="async">
+      <img class="back-r" src="/assets/shots/hero-passionfruit.webp" width="1050" height="1350" alt="" decoding="async">
+      <img class="front" src="/assets/shots/hero-rose.webp" width="1050" height="1350" alt="Three five litre cans of The Usual floor cleaner: Rose, Passionfruit and White." fetchpriority="high">
+    </div>
+  </section>
 
-  const rate = ({ p, v }) => {
-    const isReady = v.status === "ready";
-    const unit = v.unit + (v.note ? " · " + v.note : "");
-    return `<li><a class="rate${isReady ? "" : " is-soon"}" href="${R.href(root, p, v)}" style="${tint(v)}">
-      <span class="rate-pic">${pic(root, v, true, `alt="" loading="lazy" decoding="async" data-can="${v.id}"`)}</span>
-      <span class="rate-name">${esc(v.listName || R.fullName(p, v))}</span>
-      <span class="rate-unit">${esc(unit)}</span>
-      <span class="rate-price">${isReady ? money(v.price) : "Soon"}</span>
-    </a></li>`;
-  };
-  const rates = `
-<section class="rates" id="prices" aria-labelledby="ratesH">
-  <div class="wrap sec-head">
-    <h2 class="display" id="ratesH">The rate card.</h2>
-    <p>Per piece, before ${GST}% GST. Tap a name to see it.</p>
-  </div>
-  <ul class="rates-list">
-    ${ready.map(rate).join("\n    ")}
-  </ul>
-  <h3 class="wrap rates-sub">On the way</h3>
-  <ul class="rates-list">
-    ${soon.map(rate).join("\n    ")}
-  </ul>
-  <div class="wrap rates-foot">
-    <a class="btn btn-ink btn-big" href="shop/">Open the shop</a>
-    <p>Buying 50 cans or more? <a href="${esc(waBulk)}" target="_blank" rel="noopener">Ask for the big-order rate</a>.</p>
-  </div>
-</section>`;
-
-  // the sample uses real names and prices from the catalog, so it can never drift from the shop
-  const pickV = (id) => variants.find((x) => x.v.id === id);
-  const sample = [[pickV("rose"), 2], [pickV("white"), 1]];
-  const sampleLines = ["Hi The Usual Co, here is my usual:"]
-    .concat(sample.map(([x, q]) => `${q} x ${R.fullName(x.p, x.v)} (${x.v.unit}) = ₹${R.group(q * x.v.price)}`))
-    .concat(["Total before GST: ₹" + R.group(sample.reduce((s, [x, q]) => s + q * x.v.price, 0))]);
-  const how = `
-<section class="how" id="how" aria-labelledby="howH">
-  <div class="wrap how-grid">
-    <div>
-      <h2 class="display" id="howH">An order is one message.</h2>
-      <p class="how-lede">No app, no login, no sales call.</p>
-      <ol class="how-steps">
-        <li><b>Pick</b><span>Open the shop and tap Add on what you use.</span></li>
-        <li><b>Send</b><span>Press Send order. WhatsApp opens with everything typed out, and we reply there with your delivery day.</span></li>
-        <li><b>Repeat</b><span>Next month, tap Same again. That is the whole job.</span></li>
+  <section class="scene" id="range" data-scene>
+    <div class="scene-pin">
+      <div class="scene-head">
+        <h2>The word is the job.</h2>
+        <p>One label for each job, in English and Hindi. The colour of the liquid tells you the scent.</p>
+      </div>
+      <ol class="scene-steps">
+      ${stepHtml}
       </ol>
+      <div class="scene-stage" aria-hidden="true"><canvas data-scene-canvas></canvas></div>
+      <div class="scene-floor" data-scene-floor aria-hidden="true"></div>
+      <div class="scene-tally" aria-hidden="true">${tally}</div>
     </div>
-    <div class="chat" role="group" aria-label="What your order message looks like">
-      <p class="chat-to"><b>The Usual Co</b><span>${esc(site.whatsappPretty)}</span></p>
-      <div class="bubble" id="preview">${sampleLines.map((l, i) => `<span class="ml" style="--i:${i}">${esc(l)}</span>`).join("")}<span class="bubble-meta" style="--i:${sampleLines.length}">ready to send <svg class="i" aria-hidden="true"><use href="#i-ticks"/></svg></span></div>
-      <p class="chat-note" id="previewNote">A sample order. Yours shows up here.</p>
-      <div id="previewCta"><a class="btn btn-ink btn-big btn-wide" href="shop/">Start my order</a></div>
-    </div>
-  </div>
-</section>`;
+  </section>
 
-  const batch = `
-<section class="batch" aria-labelledby="batchH">
-  <div class="wrap sec-head">
-    <h2 class="display" id="batchH"><span class="ln">Real cans.</span> <span class="ln">No stock photos.</span></h2>
-    <p>This is our own batch, filled and waiting for its labels. What you see here is what lands at your door.</p>
-  </div>
-  <figure class="wrap batch-fig" id="batchFig">
-    <picture><source srcset="assets/batch.webp" type="image/webp"><img src="assets/batch.jpg" width="1540" height="490" alt="Rows of 5 litre cans filled with yellow, pink and white cleaning liquid, without labels yet" loading="lazy" decoding="async"></picture>
-    <figcaption>Our 5 L cans, filled and waiting for their labels.</figcaption>
+  <section class="order" id="order">
+    <div class="order-in">
+      <div>
+        <h2>Order on WhatsApp.</h2>
+        <ol class="how">
+          <li><h3>Pick what you need</h3><p>Add cans to your cart in the shop.</p></li>
+          <li><h3>Send it on WhatsApp</h3><p>The order opens in WhatsApp, already typed out. You press send.</p></li>
+          <li><h3>We deliver</h3><p>We reply with your delivery day. Delivery in Dwarka is free, and a GST bill comes with every order.</p></li>
+          <li><h3>Next time, one message</h3><p>Come back on the same phone and tap Same again.</p></li>
+        </ol>
+      </div>
+      <figure class="chat">
+        <figcaption>What we receive from you</figcaption>
+        <p class="bubble">${esc(sample).replace(/\n/g, '<br>')}</p>
+      </figure>
+    </div>
+  </section>
+
+  <section class="prices" id="prices">
+    <div class="prices-in">
+      <h2>Price list</h2>
+      <table>
+        <thead class="sr"><tr><th scope="col">Product</th><th scope="col">Size</th><th scope="col">Price before GST</th></tr></thead>
+        <tbody>
+        ${priceRows}
+        </tbody>
+      </table>
+      <div class="prices-note">
+        <p>Prices are before ${site.gstPercent}% GST. Buying 50 cans or more? Ask us for the big-order rate.</p>
+        <a class="btn" href="/shop/">Open the shop</a>
+      </div>
+    </div>
+  </section>
+
+  <figure class="batch">
+    <img src="/assets/img/batch.webp" width="1540" height="490" alt="Rows of five litre cans on a stone floor, filled with yellow, pink and white liquid." loading="lazy" decoding="async">
+    <figcaption>Our first batch, December 2026.</figcaption>
   </figure>
-</section>`;
 
-  const who = `
-<section class="who" aria-labelledby="whoH">
-  <div class="wrap">
-    <div class="sec-head"><h2 class="display" id="whoH">Who orders the usual.</h2><p>Anyone with floors and a monthly cleaning bill.</p></div>
-    <ul class="who-list">
-      <li><h3 class="display">Hotels</h3><p>Fresh floors and clean mirrors for rooms, lobbies and washrooms.</p></li>
-      <li><h3 class="display">Restaurants</h3><p>Floors that survive a full service, and glass that stays clear.</p></li>
-      <li><h3 class="display">Offices</h3><p>One monthly order for the pantry, washrooms and common areas.</p></li>
-      <li><h3 class="display">Societies</h3><p>5 L cans for corridors, lifts, parking and the clubhouse.</p></li>
-    </ul>
-  </div>
-</section>`;
+  <section class="next">
+    <div class="next-in">
+      <h2>Coming next</h2>
+      <ul class="next-list">
+      ${soon}
+      </ul>
+    </div>
+  </section>
 
-  const more = `
-<section class="more" aria-labelledby="moreH">
-  <div class="wrap">
-    <div><h2 class="display" id="moreH">Need tissue, garbage bags or mops too?</h2><p>We also supply everyday housekeeping items along with our liquids. Ask for the full list and a quote for your place.</p></div>
-    <a class="btn btn-wa btn-big" href="${esc(waQuote)}" target="_blank" rel="noopener">${icon("wa")}Ask for a quote</a>
-  </div>
-</section>`;
-
-  const faq = `
-<section class="faq" id="faq" aria-labelledby="faqH">
-  <div class="wrap faq-grid">
-    <h2 class="display" id="faqH">Questions? Fair.</h2>
-    <dl>
-      ${catalog.faq.map((f) => `<div class="qa"><dt>${esc(f.q)}</dt><dd>${esc(f.a)}</dd></div>`).join("\n      ")}
-    </dl>
-  </div>
-</section>`;
-
-  // old links to the one-page site: /#rose opened a product, /#shop and /#range the price list
-  const oldLinks = Object.fromEntries(variants.map(({ p, v }) => [v.id, R.href("", p, v)]).concat(products.map((p) => [p.id, "shop/" + p.slug + "/"]), [["shop", "shop/"], ["range", "shop/"], ["scents", "shop/floor-cleaner/"]]));
-  const headHtml = head({ root, title, description, url: site.url, ogTitle: "Your usual. One message away.", extra: `
-<script>(function(){var m=${JSON.stringify(oldLinks)},h=location.hash.slice(1);if(m.hasOwnProperty(h))location.replace(m[h])})()</script>
-<link rel="preload" as="image" href="assets/p/${shelf[0].v.id}.webp" fetchpriority="high">` });
-
-  const ld = [{
-    "@context": "https://schema.org",
-    "@graph": [
-      { ...store, description, makesOffer: ready.map(({ p, v }) => ({ ...offer(p, v), itemOffered: { "@type": "Product", name: R.fullName(p, v) + ", " + v.unit, category: p.kind, brand: { "@type": "Brand", name: site.name }, image: site.url + "assets/p/" + v.id + ".webp" } })) },
-      { "@type": "FAQPage", mainEntity: catalog.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
-    ],
-  }];
-
-  return doc({
-    root, here: "home", cls: "page-home", headHtml, bar: false, ld,
-    main: hero + about + rates + how + batch + who + more + faq,
-    data: pageData(root, { page: "home", sample: sampleLines }),
-  });
+  <section class="faq" id="questions">
+    <div class="faq-in">
+      <h2>Questions</h2>
+      <div class="faq-list">
+      ${faq}
+      </div>
+    </div>
+  </section>
+</main>
+${footer()}`;
 }
 
-/* ====================================================================== */
-/* Shop: everything, with Add buttons                                      */
-/* ====================================================================== */
-
-function shopPage() {
-  const root = "../";
-  const title = "Shop | " + site.name;
-  const names = [...new Set(ready.map(({ p }) => p.name.toLowerCase()))];
-  const description = `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]} for hotels, restaurants and offices in Delhi. Prices before GST. Send your order on WhatsApp.`.replace(/^./, (c) => c.toUpperCase());
-  const main = `
-<section class="shop-head wrap" aria-labelledby="h1">
-  <h1 class="display" id="h1">The shop.</h1>
-  <p>Tap Add on what you use, then send the order on WhatsApp. Prices are per piece, before ${GST}% GST.</p>
-</section>
-<section class="wrap shop-sec" aria-labelledby="readyH">
-  <h2 class="shop-sub" id="readyH">Ready to order</h2>
-  <ul class="tiles">
-    ${ready.map((x) => tile(root, x)).join("\n    ")}
-  </ul>
-</section>
-<section class="wrap shop-sec" aria-labelledby="soonH">
-  <h2 class="shop-sub" id="soonH">On the way</h2>
-  <ul class="tiles">
-    ${soon.map((x) => tile(root, x)).join("\n    ")}
-  </ul>
-</section>
-<section class="wrap shop-facts" aria-label="Good to know">
-  <ul class="facts">
-    <li>${icon("check")}<span>Free delivery in Dwarka</span></li>
-    <li>${icon("check")}<span>GST bill with every order</span></li>
-    <li>${icon("check")}<span>50 cans or more? <a href="${esc(waBulk)}" target="_blank" rel="noopener">Ask for the big-order rate</a></span></li>
-  </ul>
-</section>`;
-  const ld = [{
-    "@context": "https://schema.org",
-    "@type": "ItemList",
-    name: "The Usual Co shop",
-    itemListElement: products.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.name, url: site.url + "shop/" + p.slug + "/" })),
-  }];
-  return doc({
-    root, here: "shop", cls: "page-shop", bar: true, ld, main,
-    headHtml: head({ root, title, description, url: site.url + "shop/" }),
-    data: pageData(root, { page: "shop" }),
-  });
+// ---- shop
+function shop() {
+  return head({
+    title: 'Shop. The Usual floor and glass cleaners',
+    desc: `Floor cleaner in 5 L cans from ${rupee(fromCan)} and glass cleaner in 500 ml sprays at ${rupee(byId['glass-spray'].price)}. Prices before GST, free delivery in Dwarka.`,
+    path: '/shop/',
+  }) + `
+${header('/shop/')}
+<main id="main">
+  <section class="shop">
+    <div class="shop-head">
+      <h1>Shop</h1>
+      <p>Prices are before ${site.gstPercent}% GST. Delivery in Dwarka is free.</p>
+    </div>
+    <ul class="shelf">
+    ${shelf.map((v) => card(v, 'h2')).join('\n    ')}
+    </ul>
+    <p class="shop-note">Glass cleaner also comes as a 5 L refill can for ${rupee(byId['glass-refill'].price)}, made to order. <a href="/shop/glass-cleaner/">See the refill can</a></p>
+  </section>
+</main>
+${footer()}`;
 }
 
-/* ====================================================================== */
-/* One page per product                                                    */
-/* ====================================================================== */
-
-function productPage(p) {
-  const root = "../../";
-  const v = p.variants[0];
-  const url = site.url + "shop/" + p.slug + "/";
-  const anyReady = p.variants.some((o) => o.status === "ready");
-  const prices = [...new Set(p.variants.filter((o) => o.status === "ready").map((o) => o.price))].sort((a, b) => a - b);
-  const title = `${p.name} | ${site.name}`;
-  const description = p.desc + " " + (anyReady
-    ? `${prices.length > 1 ? "From ₹" + prices[0] : "₹" + prices[0]} before GST. Order on WhatsApp, free delivery in Dwarka.`
-    : "Coming soon from The Usual Co, Delhi.");
-  // four other products, ready ones first, and never two with the same colour side by side
-  const others = [];
-  for (const x of variants.filter((x) => x.p.id !== p.id && x.v === x.p.variants[0]).sort((a, b) => (a.v.status === "ready" ? 0 : 1) - (b.v.status === "ready" ? 0 : 1))) {
-    if (others.length < 4 && !others.some((o) => o.v.c === x.v.c)) others.push(x);
-  }
-  // enough to show the right bottle and colour before the page script has loaded
-  const early = Object.fromEntries(p.variants.map((o) => [o.id, [o.c, o.on, o.fw, o.fh]]));
-
-  const main = `
-<div class="pdp" id="pdp" style="${tint(v)}">
-  <div class="stage" id="stage" tabindex="0" role="img" aria-label="${esc(alt(p, v))}. Drag, or use the left and right arrow keys, to turn it.">
-    ${pic(root, v, false, `class="stage-img" id="stageImg" alt="" draggable="false" fetchpriority="high" decoding="async"`)}
-    <canvas class="stage-gl" id="stageGl" aria-hidden="true"></canvas>
-    <p class="stage-note">Label preview</p>
-    <p class="stage-hint">${icon("turn")}Drag to turn</p>
-  </div>${p.variants.length > 1 ? `
-  <script>(function(){var m=${JSON.stringify(early)},h;try{h=decodeURIComponent(location.hash.slice(1))}catch(e){return}var o=m[h];if(!o||h==="${v.id}")return;var s=document.getElementById("pdp").style,i=document.getElementById("stageImg");s.setProperty("--c",o[0]);s.setProperty("--on",o[1]);i.width=o[2];i.height=o[3];i.src=i.src.replace(/[^\\/]+\\.webp$/,h+".webp");document.documentElement.className+=" is-early";setTimeout(function(){document.documentElement.classList.remove("is-early")},2500)})()</script>` : ""}
-  <div class="pdp-side">
-    <nav class="crumbs" aria-label="Breadcrumb"><a href="${root}shop/">Shop</a><span aria-hidden="true">/</span><span aria-current="page">${esc(p.name)}</span></nav>
-    <h1 class="display" id="h1">${esc(p.name)}</h1>
-    <p class="pdp-desc">${esc(p.desc)}</p>
-    <div class="buy" id="buy">${R.buy(site, p, v, 0)}</div>
-    <ul class="facts">
-      <li>${icon("check")}<span>Free delivery in Dwarka</span></li>
-      <li>${icon("check")}<span>GST bill with every order</span></li>
-      <li>${icon("check")}<span>50 cans or more? <a href="${esc(waBulk)}" target="_blank" rel="noopener">Ask for the big-order rate</a></span></li>
+// ---- product page
+function product(p) {
+  const all = variants.filter((v) => v.product === p);
+  const vs = all.filter((v) => !v.extra);
+  const first = vs[0];
+  const extras = all.filter((v) => v.extra).map((v) => `<div class="also">
+        <p><b>${esc(v.name)}, ${esc(v.size)}</b> <span>${rupee(v.price)}${v.note ? `, ${esc(v.note.toLowerCase())}` : ''}</span></p>
+        ${buy(v.id)}
+      </div>`).join('\n      ');
+  const options = vs.map((v, i) => `<label class="opt">
+            <input type="radio" name="variant" value="${v.id}"${i === 0 ? ' checked' : ''}>
+            <span class="opt-box" style="--chip:${v.chip}"><b>${esc(v.name)}</b> <span>${esc(v.size)}, ${rupee(v.price)}</span></span>
+          </label>`).join('\n          ');
+  const others = shelf.filter((v) => v.product !== p).slice(0, 4);
+  return head({
+    title: `${p.name}. The Usual`,
+    desc: `${p.about} From ${rupee(Math.min(...all.map((v) => v.price)))}, before GST.`,
+    path: `/shop/${p.slug}/`,
+  }) + `
+${header('')}
+<main id="main">
+  <nav class="crumbs" aria-label="You are here"><a href="/shop/">Shop</a> <span aria-hidden="true">/</span> <span>${esc(p.name)}</span></nav>
+  <section class="pdp pdp-${p.colour}" data-pdp>
+    <div class="pdp-stage">
+      <img data-pdp-still src="/assets/shots/card-${first.picture}.webp" width="700" height="900" alt="${esc(first.title)}, ${esc(first.unit)}" fetchpriority="high">
+      <canvas data-pdp-canvas aria-hidden="true"></canvas>
+      <p class="pdp-hint" data-pdp-hint hidden>Drag to turn it</p>
+    </div>
+    <div class="pdp-info">
+      <h1>${esc(p.name)} <span lang="hi">${p.hindi}</span></h1>
+      <p class="pdp-about">${esc(p.about)}</p>
+      <p class="pdp-price"><b data-pdp-price>${rupee(first.price)}</b> <span data-pdp-unit>${esc(first.unit)}, before GST</span></p>
+      ${p.pick ? `<fieldset class="opts">
+        <legend>${esc(p.pick)}</legend>
+        <div class="opts-list">
+          ${options}
+        </div>
+      </fieldset>` : ''}
+      <div class="pdp-buy" data-pdp-buy>
+        ${buy(first.id, 'Add to cart')}
+      </div>
+      ${extras}
+      <dl class="facts">
+        <div><dt>For</dt><dd>${esc(p.use)}</dd></div>
+        <div><dt>Delivery</dt><dd>Free in Dwarka. Elsewhere in Delhi, ask us on WhatsApp.</dd></div>
+        <div><dt>Bill</dt><dd>GST bill with every order</dd></div>
+        <div><dt>Big orders</dt><dd>50 cans or more: ask for the big-order rate</dd></div>
+      </dl>
+    </div>
+  </section>
+  <section class="more">
+    <h2>Also in the range</h2>
+    <ul class="shelf">
+    ${others.map((v) => card(v)).join('\n    ')}
     </ul>
-    <figure class="says">
-      <figcaption>It says so on the label</figcaption>
-      <blockquote class="display" id="says">${esc(lineText(v))}</blockquote>
+  </section>
+</main>
+${footer()}`;
+}
+
+// ---- about
+function about() {
+  return head({
+    title: 'About The Usual',
+    desc: 'The Usual makes floor and glass cleaners in Dwarka, New Delhi, for hotels, restaurants, offices and housing societies.',
+    path: '/about/',
+  }) + `
+${header('/about/')}
+<main id="main">
+  <section class="page">
+    <h1>About The Usual</h1>
+    <p class="lead">We make cleaning liquids for places that go through a lot of them: hotels, restaurants, offices and housing societies. We are in ${esc(site.place)}.</p>
+  </section>
+  <figure class="batch">
+    <img src="/assets/img/batch.webp" width="1540" height="490" alt="Rows of five litre cans on a stone floor, filled with yellow, pink and white liquid." decoding="async">
+    <figcaption>Our first batch, December 2026.</figcaption>
+  </figure>
+  <section class="page page-why">
+    <h2>Why the name</h2>
+    <p class="lead">Cleaning supplies get bought again and again, the same thing every month. So the shop remembers your last order, and sending it again takes one message.</p>
+  </section>
+  <section class="specimens">
+    <figure class="specimen">
+      <div class="specimen-box specimen-tally" aria-hidden="true">${tally}</div>
+      <figcaption>
+        <h2>The tally</h2>
+        <p>Five strokes, five litres. A tally counts what you order again and again. It also counts the litres in the can.</p>
+      </figcaption>
     </figure>
-    <dl class="spec">
-      <div><dt>Size</dt><dd id="specUnit">${esc(v.unit)}</dd></div>
-      <div><dt>For</dt><dd>${esc(p.use)}</dd></div>
-      <div><dt>Delivery</dt><dd>Free in Dwarka. Elsewhere in Delhi, ask us</dd></div>
-      <div><dt>Bill</dt><dd>GST bill with every order. Prices are before ${GST}% GST</dd></div>
-      <div><dt>Label</dt><dd>The label shown is a preview. Printed labels are on the way</dd></div>
-    </dl>
-  </div>
-</div>
-<section class="wrap also" aria-labelledby="alsoH">
-  <h2 class="display" id="alsoH">Also on the shelf.</h2>
-  <ul class="tiles">
-    ${others.map((x) => tile(root, x)).join("\n    ")}
-  </ul>
-  <p class="also-all"><a class="btn btn-line btn-big" href="${root}shop/">See everything</a></p>
-</section>`;
-
-  const ld = [{
-    "@context": "https://schema.org",
-    "@graph": [
-      {
-        "@type": "Product",
-        name: p.name,
-        description: p.desc,
-        category: p.kind,
-        brand: { "@type": "Brand", name: site.name },
-        image: p.variants.map((o) => site.url + "assets/p/" + o.id + ".webp"),
-        url,
-        ...(anyReady ? { offers: p.variants.filter((o) => o.status === "ready").map((o) => ({ ...offer(p, o), name: R.fullName(p, o) + ", " + o.unit })) } : {}),
-      },
-      { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Shop", item: site.url + "shop/" }, { "@type": "ListItem", position: 2, name: p.name, item: url }] },
-    ],
-  }];
-
-  return doc({
-    root, here: "product", cls: "page-product", bar: true, ld, main,
-    headHtml: head({ root, title, description, url, extra: `
-<link rel="preload" as="image" href="${root}assets/p/${v.id}.webp" fetchpriority="high">` }),
-    data: pageData(root, { page: "product", product: p.id }),
-  });
+    <figure class="specimen">
+      <div class="specimen-box soon soon-floor" role="img" aria-label="The label on a five litre can. It reads: The Usual, Floor, in English and in Hindi, Rose, Floor cleaner, 5 L.">
+        <span class="soon-logo">${logo}</span>
+        <p class="soon-word">Floor <span lang="hi">फ़र्श</span></p>
+        <div class="soon-foot">
+          <p><span class="chip" style="--chip:#F7A8BF">Rose</span> Floor cleaner</p>
+          <b>5 L</b>
+        </div>
+      </div>
+      <figcaption>
+        <h2>The label</h2>
+        <p>The word is the job. Each label says what the liquid is for, in English and Hindi, so anyone on your staff can pick the right can.</p>
+      </figcaption>
+    </figure>
+  </section>
+</main>
+${footer()}`;
 }
 
-/* ---------- not found ---------- */
+// ---- contact
+function contact() {
+  return head({
+    title: 'Contact The Usual',
+    desc: `Message The Usual on WhatsApp at ${site.whatsappPretty} or write to ${site.email}. We are in ${site.place}.`,
+    path: '/contact/',
+  }) + `
+${header('/contact/')}
+<main id="main">
+  <section class="page">
+    <h1>Contact</h1>
+    <p class="lead">WhatsApp is the quickest way to reach us.</p>
+    <p><a class="btn" href="${wa('Hi The Usual')}" target="_blank" rel="noopener">Message us on WhatsApp</a></p>
+    <dl class="facts facts-wide">
+      <div><dt>WhatsApp</dt><dd><a href="${wa('Hi The Usual')}" target="_blank" rel="noopener">${esc(site.whatsappPretty)}</a></dd></div>
+      <div><dt>Email</dt><dd><a href="mailto:${site.email}">${site.email}</a></dd></div>
+      <div><dt>Where</dt><dd>${esc(site.place)}</dd></div>
+      <div><dt>Big orders</dt><dd>Buying 50 cans or more? Ask us for the big-order rate.</dd></div>
+      <div><dt>Other supplies</dt><dd>Tissue, garbage bags, mops and more. Ask for the full list and a quote for your place.</dd></div>
+    </dl>
+  </section>
+</main>
+${footer()}`;
+}
 
-const notFound = `<!DOCTYPE html>
+function notFound() {
+  return head({ title: 'Page not found. The Usual', desc: 'This page does not exist.', path: '/404.html' }) + `
+${header('')}
+<main id="main">
+  <section class="page">
+    <h1>That page is not here.</h1>
+    <p class="lead">The shop is.</p>
+    <p><a class="btn" href="/shop/">Open the shop</a></p>
+  </section>
+</main>
+${footer()}`;
+}
+
+// a page that sends an old address to its new home
+function moved(to) {
+  const url = site.url.replace(/\/$/, '') + to;
+  return `<!doctype html>
 <html lang="en-IN">
 <head>
-${head({ root: "/", title: "Page not found | " + site.name, description: "This page does not exist.", noindex: true })}
+<meta charset="utf-8">
+<title>This page has moved</title>
+<link rel="canonical" href="${url}">
+<meta name="robots" content="noindex">
+<meta http-equiv="refresh" content="0; url=${to}">
 </head>
-<body class="page-404">
-${symbols}
-<main class="lost">
-  <a class="brand" href="/" aria-label="The Usual Co, home"><svg class="logo" role="img" aria-label="the usual co."><use href="#logo"/></svg></a>
-  <h1 class="display">Not the usual.</h1>
-  <p>This page does not exist, or it ran out. The shop is still open.</p>
-  <p class="lost-cta"><a class="btn btn-ink btn-big" href="/shop/">Open the shop</a><a class="btn btn-line btn-big" href="/">Go to the home page</a></p>
-</main>
+<body>
+<p>This page has moved. <a href="${to}">Go to the new page</a></p>
 </body>
 </html>
 `;
-
-/* ---------- write everything ---------- */
-
-const pages = [["index.html", homePage()], ["shop/index.html", shopPage()]].concat(products.map((p) => ["shop/" + p.slug + "/index.html", productPage(p)]));
-// a product taken out of the catalog must not leave its page behind
-const keep = new Set(products.map((p) => p.slug));
-if (fs.existsSync(path.join(ROOT, "shop"))) {
-  for (const d of fs.readdirSync(path.join(ROOT, "shop"), { withFileTypes: true })) {
-    if (d.isDirectory() && !keep.has(d.name)) fs.rmSync(path.join(ROOT, "shop", d.name), { recursive: true });
-  }
 }
-pages.forEach(([file, html]) => write(file, html));
-write("404.html", notFound);
-// the folders the pages are made from are not pages: keep them out of search
-write("robots.txt", `User-agent: *\nAllow: /\nDisallow: /src/\nDisallow: /tools/\nDisallow: /art/\n\nSitemap: ${site.url}sitemap.xml\n`);
-const locs = ["", "shop/"].concat(products.map((p) => "shop/" + p.slug + "/"));
-write("sitemap.xml", `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${locs.map((l) => `  <url><loc>${site.url}${l}</loc><changefreq>weekly</changefreq></url>`).join("\n")}\n</urlset>\n`);
-write("site.webmanifest", JSON.stringify({
-  name: site.name, short_name: "The Usual", description: "Reorder your cleaning liquids in one tap.",
-  start_url: "/", scope: "/", display: "standalone", background_color: "#FFFFFF", theme_color: "#FFFFFF",
-  icons: [
-    { src: "/assets/icon/icon-192.png", sizes: "192x192", type: "image/png" },
-    { src: "/assets/icon/icon-512.png", sizes: "512x512", type: "image/png" },
-    { src: "/assets/icon/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
-  ],
-}, null, 1) + "\n");
 
-const kb = (s) => (Buffer.byteLength(s) / 1024).toFixed(1) + " KB";
-console.log(pages.map(([f, h]) => f + " " + kb(h)).join("\n"));
-console.log("css", kb(minCss), "| app.js", kb(appSrc), "| viewer.js", kb(viewerSrc));
-console.log(variants.length + " variants, " + ready.length + " ready, " + shelf.length + " on the home shelf");
+// ---- write everything
+const written = [];
+function write(path, html) {
+  const file = join(ROOT, path);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, html);
+  written.push(html);
+}
+
+const pages = [
+  ['index.html', home(), '/'],
+  ['shop/index.html', shop(), '/shop/'],
+  ...cat.products.map((p) => [`shop/${p.slug}/index.html`, product(p), `/shop/${p.slug}/`]),
+  ['about/index.html', about(), '/about/'],
+  ['contact/index.html', contact(), '/contact/'],
+];
+for (const was of Object.keys(OLD_HOME)) {
+  if (pages[0][1].includes(`id="${was}"`)) throw new Error(`the home page has its own #${was}, so the old link /#${was} cannot be forwarded`);
+}
+for (const [path, html] of pages) write(path, html);
+write('404.html', notFound());
+
+// addresses from the earlier site
+const MOVED = {
+  'shop/white-floor-cleaner': '/shop/floor-cleaner/#floor-white',
+  'shop/dish-wash': '/shop/',
+  'shop/hand-wash': '/shop/',
+  'shop/car-shampoo': '/shop/',
+};
+for (const [from, to] of Object.entries(MOVED)) write(`${from}/index.html`, moved(to));
+
+const base = site.url.replace(/\/$/, '');
+write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${pages.map(([, , p]) => `  <url><loc>${base}${p}</loc></url>`).join('\n')}
+</urlset>
+`);
+write('robots.txt', `User-agent: *
+Allow: /
+Disallow: /src/
+Disallow: /tools/
+Disallow: /art/
+
+Sitemap: ${base}/sitemap.xml
+`);
+
+// The Hindi font holds only the letters of the Hindi words on the pages (tools/make_fonts.py).
+// A new Hindi word would quietly show in some other font, so say so here.
+const hindiFile = join(ROOT, 'assets', 'fonts', 'anek-devanagari.txt');
+const hindiInFont = existsSync(hindiFile) ? readFileSync(hindiFile, 'utf8') : '';
+const hindiLost = [...new Set(written.join('').match(/[\u0900-\u097F]/g) || [])].filter((ch) => !hindiInFont.includes(ch));
+if (hindiLost.length) {
+  console.error(`The Hindi font is missing ${hindiLost.length} letter(s) the pages now use: ${hindiLost.join(' ')}
+Run: python3 tools/make_fonts.py   and then build again.`);
+  process.exitCode = 1;
+}
+
+console.log(`built ${pages.length + 1} pages, ${Object.keys(MOVED).length} forwards, ${variants.length} things to order`);

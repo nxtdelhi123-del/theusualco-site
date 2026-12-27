@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://theusualco.in/</loc><changefreq>weekly</changefreq></url>
-  <url><loc>https://theusualco.in/shop/</loc><changefreq>weekly</changefreq></url>
-  <url><loc>https://theusualco.in/shop/floor-cleaner/</loc><changefreq>weekly</changefreq></url>
-  <url><loc>https://theusualco.in/shop/white-floor-cleaner/</loc><changefreq>weekly</changefreq></url>
-  <url><loc>https://theusualco.in/shop/glass-cleaner/</loc><changefreq>weekly</changefreq></url>
-  <url><loc>https://theusualco.in/shop/dish-wash/</loc><changefreq>weekly</changefreq></url>
-  <url><loc>https://theusualco.in/shop/hand-wash/</loc><changefreq>weekly</changefreq></url>
-  <url><loc>https://theusualco.in/shop/car-shampoo/</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://theusualco.in/</loc></url>
+  <url><loc>https://theusualco.in/shop/</loc></url>
+  <url><loc>https://theusualco.in/shop/floor-cleaner/</loc></url>
+  <url><loc>https://theusualco.in/shop/glass-cleaner/</loc></url>
+  <url><loc>https://theusualco.in/about/</loc></url>
+  <url><loc>https://theusualco.in/contact/</loc></url>
 </urlset>

@@ -1,7 +1,8 @@
 {
-  "_readme": "Everything the site sells lives in this file. To change a price or mark a product as made: edit it here, run `node build.mjs`, then commit and push. status is \"ready\" (can be ordered, needs a price) or \"soon\" (shown as coming soon, no price). slug is the product's page address under /shop/. shelf puts a variant on the colour shelf at the top of the home page, in that order. use is the plain list of where the product is meant to be used; keep it to places and surfaces, with no claims.",
+  "_readme": "Everything the site sells and says about the business lives in this file. To change a price or add a product: edit it here, run `node build.mjs`, then commit and push. Keep the words plain: say what a product is for and where it is used, and nothing about what it does to dirt or anything else. A product with a `pick` (such as Scent) lets the buyer choose between its variants. A variant marked `extra` has no picture of its own and is offered as a line under the main one.",
   "site": {
-    "name": "The Usual Co",
+    "name": "The Usual",
+    "business": "The Usual Co",
     "url": "https://theusualco.in/",
     "whatsapp": "918920495489",
     "whatsappPretty": "+91 89204 95489",
@@ -11,92 +12,48 @@
   },
   "products": [
     {
-      "id": "scented",
       "slug": "floor-cleaner",
-      "no": "03",
-      "name": "Floor Cleaner",
-      "kind": "Scented floor cleaner",
+      "name": "Floor cleaner",
+      "job": "Floor",
+      "hindi": "फ़र्श",
+      "colour": "floor",
+      "shape": "can",
       "pick": "Scent",
-      "desc": "The everyday floor cleaner that leaves a scent behind. Pick the one your place should smell like.",
+      "about": "An everyday floor cleaner in a five litre can. Four to choose from: three scents and the plain white one.",
       "use": "Floors",
       "variants": [
-        { "id": "rose", "label": "Rose", "unit": "5 L can", "price": 199, "status": "ready", "line": [ "Floors.", "Handled." ], "shelf": 1 },
-        { "id": "passionfruit", "label": "Passionfruit", "unit": "5 L can", "price": 199, "status": "ready", "line": [ "Smells", "like a", "holiday." ], "shelf": 2 },
-        { "id": "blue", "label": "Fountain Blue", "unit": "5 L can", "price": 199, "status": "ready", "line": [ "Monsoon?", "What", "monsoon." ], "ui": "#2D66FA", "shelf": 3 },
-        { "id": "camphor", "label": "Camphor", "unit": "5 L can", "status": "soon", "line": [ "The one", "your mom", "buys." ], "shelf": 4 },
-        { "id": "gap", "label": "GAP", "unit": "5 L can", "status": "soon", "line": [ "Same", "floor.", "Better", "smell." ], "lineShort": [ "Same floor.", "Better smell." ], "shelf": 5 }
+        { "id": "floor-rose", "name": "Rose", "size": "5 L", "unit": "5 L can", "price": 199, "chip": "#F7A8BF" },
+        { "id": "floor-passionfruit", "name": "Passionfruit", "size": "5 L", "unit": "5 L can", "price": 199, "chip": "#FFE58A" },
+        { "id": "floor-fountain-blue", "name": "Fountain Blue", "size": "5 L", "unit": "5 L can", "price": 199, "chip": "#FFFFFF" },
+        { "id": "floor-white", "name": "White", "size": "5 L", "unit": "5 L can", "price": 150, "chip": "#FFFFFF" }
       ]
     },
     {
-      "id": "white",
-      "slug": "white-floor-cleaner",
-      "no": "02",
-      "name": "White Floor Cleaner",
-      "kind": "Floor cleaner",
-      "desc": "The plain white one, for floors and washrooms. It does one job and does not talk about it.",
-      "use": "Floors and washrooms",
-      "variants": [
-        { "id": "white", "label": "5 L can", "unit": "5 L can", "price": 150, "status": "ready", "line": [ "No", "nonsense.", "Just clean." ], "ui": "#FFD23F", "shelf": 6 }
-      ]
-    },
-    {
-      "id": "glass",
       "slug": "glass-cleaner",
-      "no": "01",
-      "name": "Glass Cleaner",
-      "kind": "Glass and surface cleaner",
-      "pick": "Size",
-      "desc": "For glass, mirrors, counters and steel. Spray, wipe, walk away.",
+      "name": "Glass cleaner",
+      "job": "Glass",
+      "hindi": "काँच",
+      "colour": "glass",
+      "shape": "spray",
+      "about": "For glass, mirrors, counters and steel. A 500 ml spray bottle, and a five litre can to refill it from.",
       "use": "Glass, mirrors, counters and steel",
       "variants": [
-        { "id": "glass", "label": "500 ml spray", "unit": "500 ml spray bottle", "price": 60, "status": "ready", "line": [ "Streaks?", "Not on", "my watch." ], "shelf": 7 },
-        { "id": "glass5", "label": "5 L refill can", "unit": "5 L refill can", "listName": "Glass Cleaner Refill", "price": 199, "status": "ready", "note": "Made to order", "line": [ "Streaks?", "Not on", "my watch." ] }
-      ]
-    },
-    {
-      "id": "dish",
-      "slug": "dish-wash",
-      "no": "04",
-      "name": "Dish Wash",
-      "kind": "Dish wash liquid",
-      "desc": "Dish wash liquid for kitchens that run all day.",
-      "use": "Kitchens",
-      "variants": [
-        { "id": "dish", "label": "500 ml", "unit": "500 ml bottle", "status": "soon", "line": [ "Grease?", "Never", "heard of", "her." ] }
-      ]
-    },
-    {
-      "id": "hand",
-      "slug": "hand-wash",
-      "no": "05",
-      "name": "Hand Wash",
-      "kind": "Hand wash",
-      "desc": "Hand wash for washrooms, pantries and reception desks.",
-      "use": "Washrooms, pantries and reception desks",
-      "variants": [
-        { "id": "hand", "label": "500 ml", "unit": "500 ml pump bottle", "status": "soon", "line": [ "Wash.", "Repeat.", "Glow." ] }
-      ]
-    },
-    {
-      "id": "car",
-      "slug": "car-shampoo",
-      "no": "06",
-      "name": "Car Shampoo",
-      "kind": "Foam wash",
-      "desc": "Foam wash for cars, bikes and fleet vehicles.",
-      "use": "Cars, bikes and fleet vehicles",
-      "variants": [
-        { "id": "car", "label": "500 ml", "unit": "500 ml bottle", "status": "soon", "line": [ "Sunday", "shine." ] }
+        { "id": "glass-spray", "name": "Spray bottle", "size": "500 ml", "unit": "500 ml spray bottle", "price": 60, "chip": "#8ECDEB" },
+        { "id": "glass-refill", "name": "Refill can", "size": "5 L", "unit": "5 L", "price": 199, "extra": true, "note": "Made to order" }
       ]
     }
+  ],
+  "soon": [
+    { "name": "Dish liquid", "job": "Dishes", "hindi": "बर्तन", "colour": "dishes", "use": "For kitchens" },
+    { "name": "Car shampoo", "job": "Cars", "hindi": "गाड़ी", "colour": "maroon", "use": "For cars, bikes and fleet vehicles" },
+    { "name": "More floor scents", "job": "Floor", "hindi": "फ़र्श", "colour": "floor", "use": "New scents for the floor cleaner" }
   ],
   "faq": [
     { "q": "Where do you deliver?", "a": "We are in Dwarka, New Delhi, and delivery in Dwarka is free. Somewhere else in Delhi? Ask us on WhatsApp." },
     { "q": "Are these the final prices?", "a": "Prices are before 18% GST, and every order comes with a GST bill. Buying 50 cans or more? Ask us for the big-order rate." },
-    { "q": "How do I order?", "a": "Open the shop and tap Add on what you need, then press Send order. WhatsApp opens with your order already typed out. We reply there with your delivery day." },
+    { "q": "How do I order?", "a": "Add what you need in the shop, then press Send order on WhatsApp. WhatsApp opens with your order already typed out. We reply there with your delivery day." },
     { "q": "How do I reorder?", "a": "Come back on the same phone and tap Same again. Your last order returns in one tap." },
-    { "q": "What does coming soon mean?", "a": "We have not made that one yet. Tap Tell me when it is ready and your request lands in our WhatsApp." },
-    { "q": "Why do the cans in the photo have no labels?", "a": "The labels on this site are a preview. Printed labels are on the way. The liquid inside is the same." },
+    { "q": "Do the cans come with these labels?", "a": "The pictures show our new labels. Until those are printed, your cans may come with a plain label. The liquid inside is the same." },
     { "q": "Do you supply other housekeeping items?", "a": "Yes. Tissue, garbage bags, mops and more, along with our liquids. Ask for the full list and a quote for your place." }
   ]
 }
