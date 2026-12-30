@@ -1,6 +1,6 @@
-/* The Usual: the can on its shelf.
-   The can is 96 photos of one turn. Scrolling turns it and wipes the scent
-   across it; dragging turns it by hand. */
+/* The Usual Co: the can on its floor.
+   The can is 96 pictures of one turn. Scrolling turns it and carries the next
+   scent across it; dragging turns it by hand. */
 (function () {
   'use strict';
 
@@ -12,8 +12,8 @@
   var ctx = canvas.getContext('2d');
   var box = doc.getElementById('canbox');
   var shelf = doc.getElementById('top');
-  var fieldBase = stage.querySelector('.field-base');
-  var fieldNext = stage.querySelector('.field-next');
+  var setBase = stage.querySelector('.set-base');
+  var setNext = stage.querySelector('.set-next');
   var sweep = doc.getElementById('sweep');
   var useBeat = doc.getElementById('the-can');
   var moveBeat = doc.getElementById('scents');
@@ -26,27 +26,30 @@
   var WA = pick ? pick.getAttribute('href').split('?')[0] + '?text=' : '';
   var bar = doc.getElementById('bar');
   var order = doc.getElementById('order');
-  var theme = doc.getElementById('theme');
   var say = doc.querySelector('[data-words]');
 
   var reduce = win.matchMedia('(prefers-reduced-motion: reduce)');
-  var narrow = win.matchMedia('(max-width: 760px), (orientation: portrait) and (max-width: 1100px)');
   var phone = win.matchMedia('(max-width: 760px)');
   var conn = navigator.connection || {};
 
   var N = 96, STEP = 360 / N;
-  var HERO = 5 * STEP;   // 18.75 degrees: the label turned a little toward the words
-  var SHOW = 88 * STEP;  // 330 degrees: handle, cap and label all in view
-  var FIRST = 89;        // the still picture the page opens on, 45 degrees before HERO
-  var ENTER_FROM = HERO - 45;
+  var WIDE = 1.25;         // a frame is this many can boxes wide: the right part holds the cast shadow
+  /* the can stands right of the words and its light comes from the left, so it rests turned
+     toward them: the label faces the words and takes the light */
+  var HERO_I = 91, HERO = HERO_I * STEP;   // 341.25 degrees: the label turned a little toward the words
+  var SHOW = 88 * STEP + 360;              // a whole turn on, at 330 degrees: handle, cap and label all in view
+  var FIRST = 83;                          // the still picture the page opens on, 30 degrees before HERO
+  var ENTER_FROM = FIRST * STEP;
+  /* where the can rests for each scent: Rose at SHOW, Passionfruit straight on, White back at the opening angle */
+  var REST = [SHOW, 720, 720 - (360 - HERO)];
   var SCENTS = [
-    { id: 'rose', tone: '#F6C9CD', name: 'Rose', hi: 'गुलाब', price: '₹199 for a 5 L can' },
-    { id: 'passion', tone: '#F7EBA9', name: 'Passionfruit', hi: 'पैशनफ्रूट', price: '₹199 for a 5 L can' },
-    { id: 'white', tone: '#ECEAE3', name: 'White', hi: 'सफ़ेद', price: '₹150 for a 5 L can' }
+    { id: 'rose', name: 'Rose', hi: 'गुलाब', price: '₹199 for a 5 L can' },
+    { id: 'passion', name: 'Passionfruit', hi: 'पैशनफ्रूट', price: '₹199 for a 5 L can' },
+    { id: 'white', name: 'White', hi: 'सफ़ेद', price: '₹150 for a 5 L can' }
   ];
   var LAST = SCENTS.length - 1;
   /* twice-size pictures of the angles the can rests on, for big sharp screens */
-  var SHARP = { '0-5': 1, '0-88': 1, '1-0': 1, '2-5': 1 };
+  var SHARP = { '0-91': 1, '0-88': 1, '1-0': 1, '2-91': 1 };
   /* the two colour crossings, in screen heights after the scent words stick */
   var X1 = 0.05, X2 = 0.85, XLEN = 0.5;
 
@@ -115,7 +118,7 @@
     return null;
   }
   /* the arrival turns slowly at its end, so those angles have a picture every half step */
-  var HALF = [89, 90, 91, 92, 93, 94, 95, 0, 1, 2, 3, 4];
+  var HALF = [83, 84, 85, 86, 87, 88, 89, 90];
   function half(si, i) {
     var s = store[si + size + 'h'];
     return s && s[i] && s[i].ok ? s[i].img : null;
@@ -125,16 +128,17 @@
     if (!slots(si, size)[i]) { want(si, size, i, true); asked = true; }
   }
 
-  var ENTER = [89, 90, 91, 92, 93, 94, 95, 0, 1, 2, 3, 4];
-  var MOVE = [88, 89, 90, 91, 92, 93, 94, 95, 0, 1, 2, 3, 4, 5];
+  var ENTER = [83, 84, 85, 86, 87, 88, 89, 90];
+  /* the angles the two scent changes pass through: 330 degrees round to straight on, and back to the opening angle */
+  var MOVE = [88, 89, 90, 91, 92, 93, 94, 95, 0];
   /* the can also turns slowly while a scent crosses it: half-step pictures for those angles */
-  var CROSS = [[88], [88, 89, 90, 91, 92, 93, 94, 95, 0, 1, 2, 3, 4], [0, 1, 2, 3, 4]];
+  var CROSS = [[91, 92, 93, 94, 95], [88, 89, 90, 91, 92, 93, 94, 95], [91, 92, 93, 94, 95]];
   function every(m) { var out = []; for (var i = 0; i < N; i += m) out.push(i); return out; }
   function plan() {
     var add = function (si, list) { list.forEach(function (i) { want(si, size, i); }); };
     want(0, size, FIRST);
     add(0, ENTER);
-    want(0, size, 5);
+    want(0, size, HERO_I);
     if (!conn.saveData) HALF.forEach(function (i) { want(0, size + 'h', i); });
     add(0, every(8));
     add(0, every(4));
@@ -148,7 +152,7 @@
   }
 
   /* ---------- where things are ---------- */
-  var G = { W: 0, H: 0, left: 0, top: 0, w: 0, h: 0, v: 0, vertical: false };
+  var G = { W: 0, H: 0, left: 0, top: 0, w: 0, h: 0, v: 0 };
   var A = { a1: 0, holdEnd: 0, coEnd: 0, mv: 0, unpin: 0, orderTop: Infinity };
   var degPerPx = 0.6;
 
@@ -163,12 +167,11 @@
     G.W = sr.width; G.H = sr.height;
     G.left = br.left - sr.left; G.top = br.top - sr.top;
     G.w = br.width; G.h = br.height;
-    G.vertical = narrow.matches;
     G.v = probe.offsetHeight || win.innerHeight;
     degPerPx = 360 / Math.max(240, G.w * 0.95);
 
     var dpr = Math.min(win.devicePixelRatio || 1, 3);
-    var cw = Math.round(G.w * dpr), ch = Math.round(G.h * dpr);
+    var cw = Math.round(G.w * WIDE * dpr), ch = Math.round(G.h * dpr);
     if (ch > 1800) { cw = Math.round(cw * 1800 / ch); ch = 1800; }
     if (cw > 0 && (canvas.width !== cw || canvas.height !== ch)) {
       canvas.width = cw; canvas.height = ch;
@@ -184,9 +187,7 @@
     A.mv = stuckAt(moveBeat);
     A.a1 = Math.max(0.45 * v, use + 0.1 * v);
     A.holdEnd = Math.max(A.a1 + 0.2 * v, A.mv - 0.3 * v);
-    /* the part names leave before the next words rise past the lowest of them */
-    A.coEnd = G.vertical ? A.holdEnd
-      : Math.min(A.holdEnd, A.mv + stick - (G.top + 0.754 * G.h) - 12 - 0.04 * v);
+    A.coEnd = A.holdEnd;
     A.unpin = topOf(shelf) + shelf.offsetHeight -
       (parseFloat(win.getComputedStyle(shelf).paddingBottom) || 0) - stage.offsetHeight;
     A.orderTop = order ? topOf(order) : Infinity;
@@ -197,15 +198,15 @@
   function angleAt(y) {
     var m = (y - A.mv) / G.v;
     if (reduce.matches) {
-      return y < A.a1 ? ENTER_FROM + 360 : m < X1 + XLEN / 2 ? SHOW : m < X2 + XLEN / 2 ? 360 : 360 + HERO;
+      return y < A.a1 ? ENTER_FROM : m < X1 + XLEN / 2 ? REST[0] : m < X2 + XLEN / 2 ? REST[1] : REST[2];
     }
     if (y <= A.a1) return HERO + (SHOW - HERO) * smooth(y / A.a1);
-    /* each scent rests at its own angle, and the can turns to it while the colour crosses */
-    if (m <= X1) return SHOW;
-    if (m < X1 + XLEN) return SHOW + (360 - SHOW) * smooth((m - X1) / XLEN);
-    if (m <= X2) return 360;
-    if (m < X2 + XLEN) return 360 + HERO * smooth((m - X2) / XLEN);
-    return 360 + HERO;
+    /* each scent rests at its own angle, and the can turns to it while the next scent crosses */
+    if (m <= X1) return REST[0];
+    if (m < X1 + XLEN) return REST[0] + (REST[1] - REST[0]) * smooth((m - X1) / XLEN);
+    if (m <= X2) return REST[1];
+    if (m < X2 + XLEN) return REST[1] + (REST[2] - REST[1]) * smooth((m - X2) / XLEN);
+    return REST[2];
   }
   function scentAt(y) {
     var m = (y - A.mv) / G.v, s;
@@ -220,7 +221,7 @@
 
   /* ---------- state ---------- */
   var started = false, entering = false, enterT0 = 0;
-  var ENTER_MS = 800;
+  var ENTER_MS = 720;
   var sy = win.scrollY, prog = HERO, scentPos = 0;
   var user = 0, vel = 0, shown = HERO;
   var dragging = false, lastInput = 0, lastT = 0, raf = 0;
@@ -238,6 +239,7 @@
   }
 
   /* ---------- drawing ---------- */
+  function put(im, h) { ctx.drawImage(im, 0, 0, h * im.naturalWidth / im.naturalHeight, h); }
   function drawCan(si, moving, w, h) {
     var f = mod(shown, 360) / STEP, i0 = Math.floor(f), t = f - i0;
     i0 = i0 % N;
@@ -253,43 +255,38 @@
     /* between two photos each one holds, with a short dissolve at the change:
        the label stays crisp and a slow turn has no hard steps */
     var u = smooth((t - 0.3) / 0.4);
-    if (moving && a && b && u > 0.02 && u < 0.98) {
+    /* in the hand the can can stop anywhere, so there it always shows one whole photo */
+    if (moving && !dragging && a && b && u > 0.02 && u < 0.98) {
       ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 1 - u; ctx.drawImage(a, 0, 0, w, h);
-      ctx.globalAlpha = u; ctx.drawImage(b, 0, 0, w, h);
+      ctx.globalAlpha = 1 - u; put(a, h);
+      ctx.globalAlpha = u; put(b, h);
       ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = 'source-over';
     } else {
       var im = u < 0.5 ? (a || near(si, i0)) : (b || near(si, i1));
-      if (im) ctx.drawImage(im, 0, 0, w, h);
+      if (im) put(im, h);
     }
   }
 
-  function sweepLine(p) {
-    return G.vertical ? p * (G.top + G.h * 0.92) : p * (G.left + G.w * 0.9);
-  }
+  /* the line that carries the next scent runs from the left edge of the stage to its right edge */
+  function sweepLine(p) { return p * G.W; }
 
+  /* the floor: its tones are in the stylesheet, by the scent's name */
   var lastBase = -1, lastClip = '';
-  function fields(a, p) {
+  function floors(a, p) {
     if (a !== lastBase) {
-      fieldBase.style.setProperty('--tone', SCENTS[a].tone);
-      if (SCENTS[a + 1]) fieldNext.style.setProperty('--tone', SCENTS[a + 1].tone);
+      setBase.setAttribute('data-scent', SCENTS[a].id);
+      if (SCENTS[a + 1]) setNext.setAttribute('data-scent', SCENTS[a + 1].id);
       lastBase = a;
     }
-    var clip;
-    if (p <= 0.001) clip = G.vertical ? 'inset(0 0 100% 0)' : 'inset(0 100% 0 0)';
-    else {
-      var x = sweepLine(p);
-      clip = G.vertical
-        ? 'inset(0 0 ' + Math.max(0, G.H - x).toFixed(1) + 'px 0)'
-        : 'inset(0 ' + Math.max(0, G.W - x).toFixed(1) + 'px 0 0)';
-    }
+    var clip = p <= 0.001 ? 'inset(0 100% 0 0)'
+      : 'inset(0 ' + Math.max(0, G.W - sweepLine(p)).toFixed(1) + 'px 0 0)';
     if (clip !== lastClip) {
-      fieldNext.style.clipPath = clip;
+      setNext.style.clipPath = clip;
       lastClip = clip;
       if (sweep) {
         sweep.classList.toggle('on', p > 0.015 && p < 0.985);
-        if (p > 0.001) sweep.style.transform = (G.vertical ? 'translateY(' : 'translateX(') + sweepLine(p).toFixed(1) + 'px)';
+        if (p > 0.001) sweep.style.transform = 'translateX(' + sweepLine(p).toFixed(1) + 'px)';
       }
     }
   }
@@ -304,16 +301,15 @@
     drawCan(a, moving, w, h);
     if (p) {
       /* the next scent, up to the line that is crossing the can */
-      var line = sweepLine(p), cut;
+      var cut = (sweepLine(p) - G.left) * w / (G.w * WIDE);
       ctx.save();
       ctx.beginPath();
-      if (G.vertical) { cut = (line - G.top) * h / G.h; ctx.rect(0, 0, w, Math.max(0, cut)); }
-      else { cut = (line - G.left) * w / G.w; ctx.rect(0, 0, Math.max(0, cut), h); }
+      ctx.rect(0, 0, Math.max(0, cut), h);
       ctx.clip();
       if (cut > 0) { ctx.clearRect(0, 0, w, h); drawCan(a + 1, moving, w, h); }
       ctx.restore();
     }
-    fields(a, p);
+    floors(a, p);
     setCurrent(Math.round(scentPos));
     if (asked) { asked = false; pump(); }
   }
@@ -322,7 +318,6 @@
     if (i === cur) return;
     cur = i;
     chips.forEach(function (c, k) { c.setAttribute('aria-pressed', k === i ? 'true' : 'false'); });
-    if (theme) theme.setAttribute('content', SCENTS[i].tone);
     if (!readout) return;
     win.clearTimeout(swapT);
     readout.classList.add('swap');
@@ -335,7 +330,7 @@
       readPrice.textContent = s.price;
       if (pick) {
         pick.textContent = 'Order ' + s.name + ' on WhatsApp';
-        pick.href = WA + encodeURIComponent('Hello The Usual. I would like to order ' + s.name + ' floor cleaner, 5 L can.');
+        pick.href = WA + encodeURIComponent('Hello The Usual Co. I would like to order ' + s.name + ' floor cleaner, 5 L can.');
       }
       readout.classList.remove('swap');
     }, reduce.matches ? 0 : 150);
@@ -344,7 +339,7 @@
   function marks() {
     if (!callouts) return;
     var on = sy >= A.a1 - 0.03 * G.v && sy <= A.coEnd && !dragging &&
-      Math.abs(user) < 1.5 && Math.abs(mod(shown, 360) - SHOW) < 2;
+      Math.abs(user) < 1.5 && Math.abs(mod(shown, 360) - mod(SHOW, 360)) < 2;
     callouts.classList.toggle('show', on);
   }
 
@@ -419,10 +414,10 @@
   }
   function tryBegin() {
     if (started) return;
-    if (win.scrollY > 4) { if (near(0, 5)) begin('placed'); return; }
+    if (win.scrollY > 4) { if (near(0, HERO_I)) begin('placed'); return; }
     if (!get(0, FIRST)) return;
     if (reduce.matches) { begin('still'); return; }
-    var all = !!get(0, 5) && ENTER.every(function (i) { return !!get(0, i); });
+    var all = !!get(0, HERO_I) && ENTER.every(function (i) { return !!get(0, i); });
     if (all) {
       /* the half-step pictures make the turn smoother: give them a moment to arrive too */
       var fine = !!conn.saveData || HALF.every(function (i) { return !!half(0, i); });
