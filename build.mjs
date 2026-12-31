@@ -8,15 +8,17 @@
 // and run this again.
 
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const cat = JSON.parse(readFileSync(join(ROOT, 'catalog.json'), 'utf8'));
 const site = cat.site;
-const logo = readFileSync(join(ROOT, 'src', 'logo.svg'), 'utf8').trim();
-const tally = readFileSync(join(ROOT, 'src', 'tally.svg'), 'utf8').trim();
+// the name as on the sign, in one line and stacked: the same two drawings the home page uses
+const defs = /<svg class="defs"[\s\S]*?<\/svg>/.exec(readFileSync(join(ROOT, 'src', 'landing.html'), 'utf8'))[0];
+const logo = '<svg class="logo" viewBox="0 0 766 171" aria-hidden="true"><use href="#logo-line"/></svg>';
+const stack = '<svg class="logo-stack" viewBox="0 0 614 658" aria-hidden="true"><use href="#logo-stack"/></svg>';
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const rupee = (n) => '₹' + Number(n).toLocaleString('en-IN');
@@ -31,7 +33,6 @@ function publish(from, to) {
 }
 const CSS = publish('src/site.css', 'assets/site.css');
 const APP = publish('src/app.js', 'assets/app.js');
-const VIEWER = publish('src/viewer.js', 'assets/viewer.js');
 
 // ---- products
 const variants = [];
@@ -40,7 +41,7 @@ for (const p of cat.products) {
     variants.push({
       ...v, product: p,
       title: p.pick ? `${p.name}, ${v.name}` : (v.extra ? `${p.name}, ${v.name.toLowerCase()}` : p.name),
-      picture: v.extra ? null : v.id,
+      picture: v.extra || v.noPicture ? null : v.id,
       href: `/shop/${p.slug}/#${v.id}`,
     });
   }
@@ -64,13 +65,12 @@ const fromCan = Math.min(...variants.filter((v) => v.product.shape === 'can' && 
 // what the script needs to know about the catalogue
 const forScript = {
   wa: site.whatsapp,
-  viewer: VIEWER,
   was: OLD_PICKS,
-  variants: Object.fromEntries(variants.map((v) => [v.id, { t: v.title, u: v.unit, p: v.price, pic: v.picture, shape: v.product.shape, job: v.product.colour }])),
+  variants: Object.fromEntries(variants.map((v) => [v.id, { t: v.title, u: v.unit, p: v.price, pic: v.picture, turn: v.turn }])),
 };
 
 // ---- shared pieces
-function head({ title, desc, path, image = '/assets/img/og.jpg', extra = '' }) {
+function head({ title, desc, path, image = '/landing/img/share.jpg', extra = '' }) {
   const url = site.url.replace(/\/$/, '') + path;
   return `<!doctype html>
 <html lang="en-IN">
@@ -80,7 +80,7 @@ function head({ title, desc, path, image = '/assets/img/og.jpg', extra = '' }) {
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(desc)}">
 <link rel="canonical" href="${url}">
-<meta name="theme-color" content="#FFC72E">
+<meta name="theme-color" content="#EEEAE0">
 <meta name="color-scheme" content="only light">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${esc(site.name)}">
@@ -90,12 +90,12 @@ function head({ title, desc, path, image = '/assets/img/og.jpg', extra = '' }) {
 <meta property="og:image" content="${site.url.replace(/\/$/, '')}${image}">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The usual, please. Three five litre cans of The Usual floor cleaner.">
+<meta property="og:image:alt" content="A five litre can of The Usual Co floor cleaner.">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="/assets/img/icon.svg" type="image/svg+xml">
-<link rel="icon" href="/assets/img/icon-48.png" sizes="48x48" type="image/png">
-<link rel="apple-touch-icon" href="/assets/img/icon-180.png">
-<link rel="preload" href="/assets/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" href="/landing/img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/landing/img/icon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/landing/img/icon-180.png">
+<link rel="preload" href="/landing/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="${CSS}">
 <noscript><style>[data-buy], [data-cart-open] { display: none !important; }</style></noscript>${extra}
 </head>`;
@@ -112,9 +112,9 @@ function header(path) {
   const links = NAV.map(([href, label]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ''}>${label}</a>`).join('\n    ');
   return `<body>
 <a class="skip" href="#main">Skip to content</a>
+${defs}
 <header>
-<p class="strip">Free delivery in Dwarka. GST bill with every order.</p>
-<noscript><p class="strip strip-plain">The cart needs JavaScript, which is switched off in this browser. To order, <a href="${wa('Hi The Usual, I would like to order.')}">message us on WhatsApp</a>.</p></noscript>
+<noscript><p class="strip">The cart needs JavaScript, which is switched off in this browser. To order, <a href="${wa('Hello The Usual Co. I would like to order.')}">message us on WhatsApp</a>.</p></noscript>
 <div class="top">
   <a class="brand" href="/" aria-label="${esc(site.name)}, home">${logo}</a>
   <nav class="nav" id="menu" aria-label="Main">
@@ -129,20 +129,20 @@ function header(path) {
 function footer() {
   return `<section class="again" aria-labelledby="again-title">
   <div class="again-in">
-    <h2 id="again-title">Same again?</h2>
+    <h2 id="again-title">Same as last time?</h2>
     <p data-again-none>Send your order on WhatsApp. We reply with your delivery day.</p>
     <p data-again-last hidden>Last time: <span data-last-text></span></p>
     <p class="again-act">
-      <button class="btn is-light" type="button" data-last-fill data-again-last hidden>Same again</button>
-      <a class="btn is-light" href="/shop/" data-again-none>Open the shop</a>
+      <button class="btn" type="button" data-last-fill data-again-last hidden>Same again</button>
+      <a class="btn" href="/shop/" data-again-none>Open the shop</a>
       <a class="again-chat" href="/shop/" data-again-last hidden>Open the shop</a>
-      <a class="again-chat" href="${wa('Hi The Usual, I would like to order.')}" target="_blank" rel="noopener">Message us on WhatsApp</a>
+      <a class="again-chat" href="${wa('Hello The Usual Co. I would like to order.')}" target="_blank" rel="noopener">Message us on WhatsApp</a>
     </p>
   </div>
 </section>
 <footer class="foot">
   <div class="foot-in">
-    <a class="foot-brand" href="/" aria-label="${esc(site.name)}, home">${logo}</a>
+    <a class="foot-brand" href="/" aria-label="${esc(site.name)}, home">${stack}</a>
     <nav class="foot-nav" aria-label="Footer">
       <div>
         <h2>Shop</h2>
@@ -158,7 +158,7 @@ function footer() {
       </div>
       <div>
         <h2>Contact</h2>
-        <a href="${wa('Hi The Usual')}" target="_blank" rel="noopener">WhatsApp ${esc(site.whatsappPretty)}</a>
+        <a href="${wa('Hello The Usual Co.')}" target="_blank" rel="noopener">WhatsApp ${esc(site.whatsappPretty)}</a>
         <a href="mailto:${site.email}">${site.email}</a>
         <span>${esc(site.place)}</span>
       </div>
@@ -184,14 +184,14 @@ function footer() {
   <div class="drawer-foot" data-cart-foot hidden>
     <p class="total"><span>Total before GST</span> <b data-cart-total>₹0</b></p>
     <p class="fine">${site.gstPercent}% GST is added on the bill. Delivery in Dwarka is free.</p>
-    <a class="btn is-wide" data-cart-send href="${wa('Hi The Usual')}" target="_blank" rel="noopener">Send order on WhatsApp</a>
+    <a class="btn is-wide" data-cart-send href="${wa('Hello The Usual Co.')}" target="_blank" rel="noopener">Send order on WhatsApp</a>
     <p class="fine">WhatsApp opens with your order typed out. Nothing is sent until you press send there.</p>
   </div>
 </dialog>
 
 <div class="orderbar" data-orderbar hidden>
   <p><b data-cart-count>0</b> <span data-cart-noun>items</span> in your cart, <b data-cart-total>₹0</b></p>
-  <button class="btn is-light" type="button" data-cart-open>View cart</button>
+  <button class="btn" type="button" data-cart-open>View cart</button>
 </div>
 <p class="sr" role="status" aria-live="polite" data-live></p>
 
@@ -214,31 +214,35 @@ function buy(id, label = 'Add') {
         </div>`;
 }
 
-function chip(v) {
-  return `<span class="chip" style="--chip:${v.chip}">${esc(v.name)}</span>`;
-}
-
 // tag: the heading level that fits where the card sits on the page
 function card(v, tag = 'h3') {
   const p = v.product;
-  const sub = p.pick === 'Scent' ? chip(v) : `<span class="card-size">${esc(v.unit)}</span>`;
   return `<li class="card">
       <a class="card-pic" href="${v.href}" tabindex="-1" aria-hidden="true">
-        <img src="/assets/shots/card-${v.picture}.webp" width="700" height="900" alt="" loading="lazy" decoding="async">
+        <img src="/assets/shots/${v.picture}.webp" width="900" height="1080" alt="" loading="lazy" decoding="async">
       </a>
       <div class="card-text">
-        <${tag} class="card-name"><a href="${v.href}">${esc(p.name)}</a></${tag}>
-        <p class="card-sub">${sub}${p.pick === 'Scent' ? ` <span class="card-size">${esc(v.size)}</span>` : ''}</p>
+        <${tag} class="card-name"><a href="${v.href}">${esc(p.pick ? v.name : p.name)}</a></${tag}>
         <p class="card-price">${rupee(v.price)}</p>
+        <p class="card-sub">${esc(p.pick ? `${p.name}, ${v.unit}` : v.unit)}</p>
         ${buy(v.id)}
       </div>
     </li>`;
 }
 
-const shelf = variants.filter((v) => !v.extra);
+const shelf = variants.filter((v) => v.picture);
+
+// a thing without a picture of its own: one line with its price
+function line(v) {
+  return `<li class="row">
+      <p><b>${esc(v.product.pick ? v.name : `${v.product.name}, ${v.name.toLowerCase()}`)}</b> <span>${esc(v.product.pick ? `${v.product.name}, ${v.unit}` : v.unit)}${v.note ? `, ${esc(v.note.toLowerCase())}` : ''}</span></p>
+      <p class="row-price">${rupee(v.price)}</p>
+      ${buy(v.id)}
+    </li>`;
+}
 
 // ---- home: the landing page. Its words are in src/landing.html, its styles, script and pictures in landing/.
-// It is only a landing page: no shop, no cart. Prices sit in its drop-down, taken from catalog.json by hand,
+// It is only a landing page: no cart, and one link to the shop in its Prices drop-down. Prices sit in its drop-down, taken from catalog.json by hand,
 // so a changed price has to be changed in src/landing.html too (the build stops if one is missing there).
 const fingerprint = (file) => createHash('sha1').update(readFileSync(join(ROOT, file))).digest('hex').slice(0, 8);
 function home() {
@@ -273,8 +277,8 @@ function home() {
 // ---- shop
 function shop() {
   return head({
-    title: 'Shop. The Usual floor and glass cleaners',
-    desc: `Floor cleaner in 5 L cans from ${rupee(fromCan)} and glass cleaner in 500 ml sprays at ${rupee(byId['glass-spray'].price)}. Prices before GST, free delivery in Dwarka.`,
+    title: 'Shop: floor and glass cleaners. The Usual Co',
+    desc: `Floor cleaner in 5 L cans from ${rupee(fromCan)} and glass cleaner in 500 ml sprays at ${rupee(byId['glass-spray'].price)}. Prices before GST.`,
     path: '/shop/',
   }) + `
 ${header('/shop/')}
@@ -282,12 +286,14 @@ ${header('/shop/')}
   <section class="shop">
     <div class="shop-head">
       <h1>Shop</h1>
-      <p>Prices are before ${site.gstPercent}% GST. Delivery in Dwarka is free.</p>
+      <p>Prices are before ${site.gstPercent}% GST. Every order comes with a GST bill.</p>
     </div>
     <ul class="shelf">
     ${shelf.map((v) => card(v, 'h2')).join('\n    ')}
     </ul>
-    <p class="shop-note">Glass cleaner also comes as a 5 L refill can for ${rupee(byId['glass-refill'].price)}, made to order. <a href="/shop/glass-cleaner/">See the refill can</a></p>
+    <ul class="rows">
+    ${variants.filter((v) => !v.picture).map(line).join('\n    ')}
+    </ul>
   </section>
 </main>
 ${footer()}`;
@@ -298,17 +304,14 @@ function product(p) {
   const all = variants.filter((v) => v.product === p);
   const vs = all.filter((v) => !v.extra);
   const first = vs[0];
-  const extras = all.filter((v) => v.extra).map((v) => `<div class="also">
-        <p><b>${esc(v.name)}, ${esc(v.size)}</b> <span>${rupee(v.price)}${v.note ? `, ${esc(v.note.toLowerCase())}` : ''}</span></p>
-        ${buy(v.id)}
-      </div>`).join('\n      ');
+  const extras = all.filter((v) => v.extra).map(line).join('\n      ');
   const options = vs.map((v, i) => `<label class="opt">
             <input type="radio" name="variant" value="${v.id}"${i === 0 ? ' checked' : ''}>
-            <span class="opt-box" style="--chip:${v.chip}"><b>${esc(v.name)}</b> <span>${esc(v.size)}, ${rupee(v.price)}</span></span>
+            <span class="opt-box" style="--dot:${v.chip}"><b>${esc(v.name)}</b> <span>${rupee(v.price)}</span></span>
           </label>`).join('\n          ');
-  const others = shelf.filter((v) => v.product !== p).slice(0, 4);
+  const others = shelf.filter((v) => v.product !== p).slice(0, 3);
   return head({
-    title: `${p.name}. The Usual`,
+    title: `${p.name}. The Usual Co`,
     desc: `${p.about} From ${rupee(Math.min(...all.map((v) => v.price)))}, before GST.`,
     path: `/shop/${p.slug}/`,
   }) + `
@@ -316,10 +319,11 @@ ${header('')}
 <main id="main">
   <nav class="crumbs" aria-label="You are here"><a href="/shop/">Shop</a> <span aria-hidden="true">/</span> <span>${esc(p.name)}</span></nav>
   <section class="pdp pdp-${p.colour}" data-pdp>
-    <div class="pdp-stage">
-      <img data-pdp-still src="/assets/shots/card-${first.picture}.webp" width="700" height="900" alt="${esc(first.title)}, ${esc(first.unit)}" fetchpriority="high">
-      <canvas data-pdp-canvas aria-hidden="true"></canvas>
-      <p class="pdp-hint" data-pdp-hint hidden>Drag to turn it</p>
+    <div class="pdp-stage" data-pic="${first.id}">
+      <img class="${first.turn ? 'pdp-can' : 'pdp-whole'}" data-pdp-still src="${first.turn ? `/landing/can/${first.turn}/l/088.webp" width="1200" height="1200` : `/assets/shots/${first.picture}.webp" width="900" height="1080`}" alt="${esc(first.title)}, ${esc(first.unit)}" fetchpriority="high">
+      ${first.turn ? `<canvas class="pdp-can" data-pdp-canvas width="1200" height="1200" aria-hidden="true"></canvas>
+      <p class="pdp-none" data-pdp-none hidden></p>
+      <p class="pdp-hint" data-pdp-hint hidden>Drag to turn it</p>` : ''}
     </div>
     <div class="pdp-info">
       <h1>${esc(p.name)} <span lang="hi">${p.hindi}</span></h1>
@@ -334,7 +338,7 @@ ${header('')}
       <div class="pdp-buy" data-pdp-buy>
         ${buy(first.id, 'Add to cart')}
       </div>
-      ${extras}
+      ${extras ? `<ul class="rows">${extras}</ul>` : ''}
       <dl class="facts">
         <div><dt>For</dt><dd>${esc(p.use)}</dd></div>
         <div><dt>Delivery</dt><dd>Free in Dwarka. Elsewhere in Delhi, ask us on WhatsApp.</dd></div>
@@ -343,7 +347,7 @@ ${header('')}
       </dl>
     </div>
   </section>
-  <section class="more">
+  <section class="more more-${others.length}">
     <h2>Also in the range</h2>
     <ul class="shelf">
     ${others.map((v) => card(v)).join('\n    ')}
@@ -356,47 +360,27 @@ ${footer()}`;
 // ---- about
 function about() {
   return head({
-    title: 'About The Usual',
-    desc: 'The Usual makes floor and glass cleaners in Dwarka, New Delhi, for hotels, restaurants, offices and housing societies.',
+    title: 'About The Usual Co',
+    desc: 'The Usual Co makes floor and glass cleaners in New Delhi, for hotels, restaurants, offices and housing societies.',
     path: '/about/',
   }) + `
 ${header('/about/')}
 <main id="main">
   <section class="page">
-    <h1>About The Usual</h1>
+    <h1>About us</h1>
     <p class="lead">We make cleaning liquids for places that go through a lot of them: hotels, restaurants, offices and housing societies. We are in ${esc(site.place)}.</p>
   </section>
-  <figure class="batch">
-    <img src="/assets/img/batch.webp" width="1540" height="490" alt="Rows of five litre cans on a stone floor, filled with yellow, pink and white liquid." decoding="async">
+  <figure class="wide">
+    <img src="/assets/shots/three.webp" width="1600" height="817" alt="Three five litre cans of The Usual Co floor cleaner in Rose, Passionfruit and White, each in a newsprint sleeve." decoding="async">
+  </figure>
+  <section class="page why">
+    <h2>Why the name</h2>
+    <p>Cleaning supplies get bought again and again, the same thing every month. So the shop remembers your last order, and sending it again takes one message.</p>
+  </section>
+  <figure class="wide batch">
+    <img src="/landing/img/batch.webp" width="1406" height="461" alt="Rows of filled five litre cans on a stone floor: yellow, pink and white." loading="lazy" decoding="async">
     <figcaption>Our first batch, December 2026.</figcaption>
   </figure>
-  <section class="page page-why">
-    <h2>Why the name</h2>
-    <p class="lead">Cleaning supplies get bought again and again, the same thing every month. So the shop remembers your last order, and sending it again takes one message.</p>
-  </section>
-  <section class="specimens">
-    <figure class="specimen">
-      <div class="specimen-box specimen-tally" aria-hidden="true">${tally}</div>
-      <figcaption>
-        <h2>The tally</h2>
-        <p>Five strokes, five litres. A tally counts what you order again and again. It also counts the litres in the can.</p>
-      </figcaption>
-    </figure>
-    <figure class="specimen">
-      <div class="specimen-box soon soon-floor" role="img" aria-label="The label on a five litre can. It reads: The Usual, Floor, in English and in Hindi, Rose, Floor cleaner, 5 L.">
-        <span class="soon-logo">${logo}</span>
-        <p class="soon-word">Floor <span lang="hi">फ़र्श</span></p>
-        <div class="soon-foot">
-          <p><span class="chip" style="--chip:#F7A8BF">Rose</span> Floor cleaner</p>
-          <b>5 L</b>
-        </div>
-      </div>
-      <figcaption>
-        <h2>The label</h2>
-        <p>The word is the job. Each label says what the liquid is for, in English and Hindi, so anyone on your staff can pick the right can.</p>
-      </figcaption>
-    </figure>
-  </section>
 </main>
 ${footer()}`;
 }
@@ -407,13 +391,13 @@ function contact() {
         <summary>${esc(f.q)}</summary>
         <p>${esc(f.a)}</p>
       </details>`).join('\n      ');
-  const sample = `Hi The Usual, here is my order:
+  const sample = `Hello The Usual Co. Here is my order:
 2 x Floor cleaner, Rose, 5 L can = ${rupee(2 * byId['floor-rose'].price)}
 1 x Glass cleaner, 500 ml spray bottle = ${rupee(byId['glass-spray'].price)}
 Total before GST: ${rupee(2 * byId['floor-rose'].price + byId['glass-spray'].price)}`;
   return head({
-    title: 'Contact The Usual',
-    desc: `Message The Usual on WhatsApp at ${site.whatsappPretty} or write to ${site.email}. We are in ${site.place}.`,
+    title: 'Contact The Usual Co',
+    desc: `Message The Usual Co on WhatsApp at ${site.whatsappPretty} or write to ${site.email}. We are in ${site.place}.`,
     path: '/contact/',
   }) + `
 ${header('/contact/')}
@@ -421,9 +405,9 @@ ${header('/contact/')}
   <section class="page">
     <h1>Contact</h1>
     <p class="lead">WhatsApp is the quickest way to reach us.</p>
-    <p><a class="btn" href="${wa('Hi The Usual')}" target="_blank" rel="noopener">Message us on WhatsApp</a></p>
+    <p><a class="btn" href="${wa('Hello The Usual Co.')}" target="_blank" rel="noopener">Message us on WhatsApp</a></p>
     <dl class="facts facts-wide">
-      <div><dt>WhatsApp</dt><dd><a href="${wa('Hi The Usual')}" target="_blank" rel="noopener">${esc(site.whatsappPretty)}</a></dd></div>
+      <div><dt>WhatsApp</dt><dd><a href="${wa('Hello The Usual Co.')}" target="_blank" rel="noopener">${esc(site.whatsappPretty)}</a></dd></div>
       <div><dt>Email</dt><dd><a href="mailto:${site.email}">${site.email}</a></dd></div>
       <div><dt>Where</dt><dd>${esc(site.place)}</dd></div>
       <div><dt>Big orders</dt><dd>Buying 50 cans or more? Ask us for the big-order rate.</dd></div>
@@ -433,7 +417,7 @@ ${header('/contact/')}
   <section class="order" id="order">
     <div class="order-in">
       <div>
-        <h2>Order on WhatsApp.</h2>
+        <h2>How to order</h2>
         <ol class="how">
           <li><h3>Pick what you need</h3><p>Add cans to your cart in the shop.</p></li>
           <li><h3>Send it on WhatsApp</h3><p>The order opens in WhatsApp, already typed out. You press send.</p></li>
@@ -460,7 +444,7 @@ ${footer()}`;
 }
 
 function notFound() {
-  return head({ title: 'Page not found. The Usual', desc: 'This page does not exist.', path: '/404.html' }) + `
+  return head({ title: 'Page not found. The Usual Co', desc: 'This page does not exist.', path: '/404.html' }) + `
 ${header('')}
 <main id="main">
   <section class="page">
@@ -537,17 +521,5 @@ Disallow: /art/
 
 Sitemap: ${base}/sitemap.xml
 `);
-
-// The Hindi font holds only the letters of the Hindi words on the pages (tools/make_fonts.py).
-// A new Hindi word would quietly show in some other font, so say so here. (The home page, written first,
-// has its own full Hindi font.)
-const hindiFile = join(ROOT, 'assets', 'fonts', 'anek-devanagari.txt');
-const hindiInFont = existsSync(hindiFile) ? readFileSync(hindiFile, 'utf8') : '';
-const hindiLost = [...new Set(written.slice(1).join('').match(/[\u0900-\u097F]/g) || [])].filter((ch) => !hindiInFont.includes(ch));
-if (hindiLost.length) {
-  console.error(`The Hindi font is missing ${hindiLost.length} letter(s) the pages now use: ${hindiLost.join(' ')}
-Run: python3 tools/make_fonts.py   and then build again.`);
-  process.exitCode = 1;
-}
 
 console.log(`built ${pages.length + 1} pages, ${Object.keys(MOVED).length} forwards, ${variants.length} things to order`);

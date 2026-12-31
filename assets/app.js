@@ -1,10 +1,9 @@
 /*
- * The Usual: everything the pages do.
+ * The Usual Co: everything the shop pages do.
  *
  *   1. The cart, kept in this browser, and the order it sends to WhatsApp.
  *   2. The menu on small screens.
  *   3. The product page: picking a scent, and a can you can turn.
- *   4. The home page scene, where the can turns as you scroll.
  *
  * Without this file the pages still read fine and the WhatsApp links still
  * work. Only filling a cart needs it.
@@ -17,14 +16,11 @@
   var THINGS = data.variants;            // id -> { t: title, u: unit, p: price, pic, shape, job }
   var CART_KEY = "usual.cart.v1", LAST_KEY = "usual.last.v1";
   var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
-  var TAU = Math.PI * 2;
-  var REST = { can: -0.26, spray: -0.30 };   // the angle the still pictures were taken at
 
   function $(sel, el) { return (el || doc).querySelector(sel); }
   function $$(sel, el) { return Array.prototype.slice.call((el || doc).querySelectorAll(sel)); }
   function rupee(n) { return "₹" + n.toLocaleString("en-IN"); }
   function clamp(x, a, b) { return x < a ? a : x > b ? b : x; }
-  function smooth(x) { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }
   function plural(n) { return n === 1 ? "item" : "items"; }
   function watch(query, fn) { if (query.addEventListener) query.addEventListener("change", fn); else query.addListener(fn); }
 
@@ -73,7 +69,7 @@
     var lines = Object.keys(items).map(function (id) {
       return items[id] + " x " + name(id) + " = " + rupee(items[id] * THINGS[id].p);
     });
-    return ["Hi The Usual, here is my order:"].concat(lines, "Total before GST: " + rupee(total(items))).join("\n");
+    return ["Hello The Usual Co. Here is my order:"].concat(lines, "Total before GST: " + rupee(total(items))).join("\n");
   }
   function say(text) { live.textContent = text; }
 
@@ -100,7 +96,7 @@
       li.setAttribute("data-line", id);
       if (!thing.pic) li.className = "no-pic";
       li.innerHTML =
-        (thing.pic ? '<img src="/assets/shots/card-' + thing.pic + '.webp" width="54" height="69" alt="">' : "") +
+        (thing.pic ? '<img src="/assets/shots/' + thing.pic + '.webp" width="60" height="72" alt="">' : "") +
         '<h3></h3><p class="line-sum"></p><p class="line-unit"></p>' +
         '<div class="qty" role="group"><button type="button" data-dec>−</button><output data-n></output>' +
         '<button type="button" data-inc aria-label="One more">+</button></div>';
@@ -278,117 +274,89 @@
   });
 
   /* ------------------------------------------------------------------ */
-  /* The 3D can, shared by the product page and the scene                 */
-  /* ------------------------------------------------------------------ */
-
-  var viewerScript = null;
-  function loadViewer() {
-    if (!viewerScript) {
-      viewerScript = new Promise(function (ok, fail) {
-        var s = doc.createElement("script");
-        s.src = data.viewer;
-        s.async = true;
-        s.onload = function () {
-          if (window.UsualViewer && window.UsualViewer.supported()) ok(window.UsualViewer); else fail(new Error("no webgl"));
-        };
-        s.onerror = function () { fail(new Error("viewer did not load")); };
-        doc.head.appendChild(s);
-      });
-    }
-    return viewerScript;
-  }
-
-  // shapes and label pictures for a list of things: { shapes: {can: mesh}, art: {pic: {f, b}} }
-  function loadKit(Viewer, pics, shapes) {
-    var kit = { shapes: {}, art: {} };
-    return Promise.all(
-      shapes.map(function (s) {
-        return Viewer.loadShape("/assets/m/" + s + ".json").then(function (mesh) { kit.shapes[s] = mesh; });
-      }).concat(pics.map(function (p) {
-        return Promise.all([Viewer.loadImage("/assets/t/" + p + "-f.webp"), Viewer.loadImage("/assets/t/" + p + "-b.webp")])
-          .then(function (pair) { kit.art[p] = { f: pair[0], b: pair[1] }; });
-      }))
-    ).then(function () { return kit; });
-  }
-
-  // put one thing in the viewer, and optionally the thing it is turning into
-  function dress(viewer, kit, shape, pic, nextPic) {
-    var a = kit.art[pic], b = kit.art[nextPic || pic];
-    viewer.setShape(shape, kit.shapes[shape]);
-    viewer.setTexture(0, a.f); viewer.setTexture(1, a.b);
-    viewer.setTexture(2, b.f); viewer.setTexture(3, b.b);
-  }
-
-  function unique(list) { return list.filter(function (x, i) { return x && list.indexOf(x) === i; }); }
-  function whenIdle(fn) {
-    function go() { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 1500 }); else setTimeout(fn, 200); }
-    if (doc.readyState === "complete") go(); else window.addEventListener("load", go);
-  }
-
-  /* ------------------------------------------------------------------ */
-  /* 3. The product page                                                  */
+  /* 3. The product page: a can photographed from 96 sides, turned by hand */
   /* ------------------------------------------------------------------ */
 
   function startProduct(el) {
-    var stage = $(".pdp-stage", el), still = $("[data-pdp-still]", el), canvas = $("[data-pdp-canvas]", el), hint = $("[data-pdp-hint]", el);
+    var stage = $(".pdp-stage", el), still = $("[data-pdp-still]", el), canvas = $("[data-pdp-canvas]", el);
+    var none = $("[data-pdp-none]", el), hint = $("[data-pdp-hint]", el);
     var radios = $$('input[name="variant"]', el), box = $("[data-pdp-buy] [data-buy]", el);
-    var id = box.getAttribute("data-buy"), shape = THINGS[id].shape;
-    var viewer = null, kit = null, yaw = REST[shape], speed = 0, frame = 0, move = null, dragX = null;
+    if (!canvas || !radios.length) return;               // one pack and nothing to turn: the picture is enough
+    var N = 96, REST = 88, DEG = 0.42;                   // sides, the side it stands on, degrees a pixel of drag turns it
+    var id = box.getAttribute("data-buy"), ctx = canvas.getContext("2d");
+    var frames = {}, at = REST, dragX = null, speed = 0, raf = 0, then = 0, dragHint = hint.textContent;
 
-    function paint() { viewer.yaw = yaw; viewer.draw(); }
-
-    // Once the pack can turn, the stage is a slider: it has a name, says how far it is turned,
-    // and turns with the left and right arrow keys as well as by dragging.
-    var dragHint = hint.textContent;
+    function mod(x) { return ((x % N) + N) % N; }
+    function url(scent, i, size) { return "/landing/can/" + scent + "/" + size + "/" + ("00" + i).slice(-3) + ".webp"; }
+    function get(scent, i, size) {
+      var key = scent + size + i, img = frames[key];
+      if (img) return img;
+      img = frames[key] = new Image();
+      img.onload = function () { img.ok = true; paint(); };
+      img.src = url(scent, i, size);
+      return img;
+    }
+    // the picture nearest to side i that has arrived, the sharp one when the can stands still
+    function nearest(scent, i) {
+      for (var d = 0; d <= 12; d++) {
+        for (var k = 0; k < 2; k++) {
+          var j = mod(k ? i - d : i + d);
+          var img = frames[scent + "l" + j]; if (img && img.ok) return img;
+          img = frames[scent + "s" + j]; if (img && img.ok) return img;
+        }
+      }
+      return null;
+    }
+    function paint() {
+      var scent = THINGS[id].turn, i = mod(Math.round(at)), img = scent && nearest(scent, i);
+      if (!img) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      stage.classList.add("is-drawn");
+    }
+    function rest() {                                    // it has stopped: fetch the sharp picture of this side
+      if (THINGS[id].turn) get(THINGS[id].turn, mod(Math.round(at)), "l");
+      paint();
+      tell();
+    }
+    function fetchRound(step) {
+      var scent = THINGS[id].turn;
+      if (scent) for (var i = 0; i < N; i += step) get(scent, mod(REST + i), "s");
+    }
     function tell() {
-      if (!viewer) return;
-      var turns = (yaw - REST[shape]) / TAU;
-      var deg = Math.round((turns - Math.floor(turns)) * 360) % 360;
-      stage.setAttribute("aria-label", "Turn the picture: " + name(id));
+      var deg = Math.round(mod(at - REST) * 360 / N) % 360;
+      stage.setAttribute("aria-label", "Turn the can: " + name(id));
       stage.setAttribute("aria-valuenow", deg);
       stage.setAttribute("aria-valuetext", deg === 0 ? "Front" : "Turned " + deg + " degrees");
     }
 
-    // runs fn(0..1) over ms, then done()
-    function run(ms, fn, done) {
-      var t0 = performance.now();
-      cancelAnimationFrame(frame);
-      if (move) move();                       // finish whatever was running
-      move = done;
-      (function step(now) {
-        var p = clamp((now - t0) / ms, 0, 1);
-        fn(p);
-        paint();
-        if (p < 1) frame = requestAnimationFrame(step); else { move = null; done(); paint(); }
-      })(t0);
+    function show() {
+      var thing = THINGS[id], turns = !!thing.turn;
+      stage.setAttribute("data-pic", id);
+      still.hidden = canvas.hidden = !turns;
+      none.hidden = turns;
+      none.textContent = turns ? "" : name(id).replace(/^[^,]*, /, "") + ". Picture to come.";
+      stage.tabIndex = turns ? 0 : -1;
+      hint.hidden = !turns;
+      if (turns) {
+        still.src = url(thing.turn, REST, "l");
+        still.alt = name(id);
+        if (!nearest(thing.turn, mod(Math.round(at)))) stage.classList.remove("is-drawn");
+        rest();
+        whenIdle(function () { fetchRound(4); });
+      }
     }
-
     function choose(next) {
       if (!THINGS[next] || next === id) return;
-      var from = id, thing = THINGS[next];
       id = next;
-      tell();
-      $("[data-pdp-price]", el).textContent = rupee(thing.p);
-      $("[data-pdp-unit]", el).textContent = thing.u + ", before GST";
-      still.src = "/assets/shots/card-" + thing.pic + ".webp";
-      still.alt = name(id);
+      $("[data-pdp-price]", el).textContent = rupee(THINGS[id].p);
+      $("[data-pdp-unit]", el).textContent = THINGS[id].u + ", before GST";
       box.setAttribute("data-buy", id);
       drawBuy(box);
       radios.forEach(function (r) { r.checked = r.value === id; });
       if (history.replaceState) history.replaceState(null, "", "#" + id);
-      if (!viewer) return;
-      // the can turns once and comes round as the new scent
-      var start = yaw;
-      function settle() { dress(viewer, kit, shape, THINGS[id].pic); viewer.mix = 0; yaw = start; }
-      if (calm.matches) { settle(); paint(); return; }
-      dress(viewer, kit, shape, THINGS[from].pic, thing.pic);
-      run(700, function (p) {
-        var e = smooth(p);
-        yaw = start + TAU * e;
-        viewer.mix = smooth((e - 0.25) / 0.5);
-      }, settle);
+      show();
     }
-
     radios.forEach(function (r) { r.addEventListener("change", function () { if (r.checked) choose(r.value); }); });
     function fromAddress() {
       var want = location.hash.slice(1);
@@ -396,230 +364,71 @@
       if (radios.some(function (r) { return r.value === want; })) choose(want);
     }
     window.addEventListener("hashchange", fromAddress);
+
+    stage.setAttribute("role", "slider");
+    stage.setAttribute("aria-orientation", "horizontal");
+    stage.setAttribute("aria-valuemin", "0");
+    stage.setAttribute("aria-valuemax", "359");
+    show();
     fromAddress();
 
-    whenIdle(function () {
-      var pics = unique(radios.map(function (r) { return THINGS[r.value].pic; }).concat(THINGS[id].pic));
-      loadViewer().then(function (Viewer) {
-        return loadKit(Viewer, pics, [shape]).then(function (got) {
-          kit = got;
-          viewer = new Viewer(canvas, { fit: 0.80, pitch: 0.10, shadow: 0.34, shadowColor: [0.294, 0.059, 0.137], maxDpr: 2 });
-          dress(viewer, kit, shape, THINGS[id].pic);
-          viewer.resize();
-          paint();
-          stage.classList.add("is-3d");
-          hint.hidden = false;
-          stage.tabIndex = 0;
-          stage.setAttribute("role", "slider");
-          stage.setAttribute("aria-orientation", "horizontal");
-          stage.setAttribute("aria-valuemin", "0");
-          stage.setAttribute("aria-valuemax", "359");
-          tell();
-          if (window.ResizeObserver) new ResizeObserver(function () { viewer.resize(); paint(); }).observe(canvas);
-          if (!calm.matches) {
-            // a small turn on arrival shows that it turns
-            var rest = yaw;
-            run(900, function (p) { yaw = rest - 0.9 * (1 - smooth(p)) * (1 - p); }, function () { yaw = rest; });
-          }
-        });
-      }).catch(function () { /* no 3D here: the still picture stays */ });
-    });
-
-    function coast() {
-      cancelAnimationFrame(frame);
-      (function step() {
-        yaw += speed;
-        speed *= 0.93;
-        paint();
-        if (Math.abs(speed) > 0.0006) frame = requestAnimationFrame(step); else tell();
-      })();
+    function coast(now) {
+      var dt = then ? Math.min(now - then, 50) : 16;
+      then = now;
+      at += speed * dt;
+      speed *= Math.exp(-dt / 220);
+      if (Math.abs(speed) > 0.002) { raf = requestAnimationFrame(coast); paint(); } else { raf = 0; rest(); }
     }
+    function halt() { cancelAnimationFrame(raf); raf = 0; then = 0; speed = 0; }
     stage.addEventListener("pointerdown", function (e) {
-      if (!viewer || e.button) return;
-      cancelAnimationFrame(frame);
-      if (move) { move(); move = null; }
-      dragX = e.clientX;
-      speed = 0;
+      if (!THINGS[id].turn || e.button) return;
+      halt();
+      fetchRound(1);
+      dragX = e.clientX; then = e.timeStamp;
       stage.setPointerCapture(e.pointerId);
       stage.classList.add("is-drag");
     });
     stage.addEventListener("pointermove", function (e) {
       if (dragX === null) return;
-      speed = (e.clientX - dragX) * 0.011;
-      dragX = e.clientX;
-      yaw += speed;
+      var step = (e.clientX - dragX) * DEG * N / 360, dt = e.timeStamp - then;
+      if (dt > 0) speed = 0.6 * speed + 0.4 * step / dt;
+      dragX = e.clientX; then = e.timeStamp;
+      at += step;
       hint.hidden = true;
       paint();
     });
-    function drop() {
+    function drop(e) {
       if (dragX === null) return;
-      dragX = null;
+      if (calm.matches || e.type !== "pointerup" || e.timeStamp - then > 60) speed = 0;
+      speed = clamp(speed, -0.2, 0.2);
+      dragX = null; then = 0;
       stage.classList.remove("is-drag");
-      if (calm.matches) { speed = 0; tell(); } else coast();
+      if (speed) raf = requestAnimationFrame(coast); else rest();
     }
-    stage.addEventListener("pointerup", drop);
-    stage.addEventListener("pointercancel", drop);
-    stage.addEventListener("lostpointercapture", drop);
-
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(function (t) { stage.addEventListener(t, drop); });
+    stage.addEventListener("dragstart", function (e) { e.preventDefault(); });
     stage.addEventListener("keydown", function (e) {
       var turn = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-      if (!viewer || (!turn && e.key !== "Home")) return;
+      if (!THINGS[id].turn || (!turn && e.key !== "Home")) return;
       e.preventDefault();
-      cancelAnimationFrame(frame);
-      if (move) { move(); move = null; }
-      speed = 0;
-      yaw = turn ? yaw + turn * TAU / 24 : REST[shape];      // 15 degrees a press; Home shows the front again
+      halt();
+      at = turn ? Math.round(at) + turn * 4 : REST;      // 15 degrees a press; Home shows the front again
       hint.hidden = true;
-      paint();
-      tell();
+      rest();
     });
     stage.addEventListener("focus", function () {
-      if (!viewer || !stage.matches(":focus-visible")) return;
+      if (!stage.matches(":focus-visible")) return;
       hint.textContent = "Left and right arrow keys turn it";
       hint.hidden = false;
     });
     stage.addEventListener("blur", function () { hint.textContent = dragHint; });
   }
 
-  /* ------------------------------------------------------------------ */
-  /* 4. The scene: one can at a time, turning as you scroll               */
-  /* ------------------------------------------------------------------ */
-
-  function startScene(el) {
-    var steps = $$("[data-step]", el), N = steps.length;
-    var pin = $(".scene-pin", el), stage = $(".scene-stage", el), canvas = $("[data-scene-canvas]", el), floor = $("[data-scene-floor]", el);
-    var marks = $$(".scene-tally rect, .scene-tally path", el);
-    var HOLD = 0.45;             // the share of each step where the can nearly rests, so the words can be read
-    var TAIL = 0.6;              // the last step has no turn after it, so it is shorter
-    var SPAN = N - 1 + TAIL;     // the length of the whole scene, counted in steps
-    var DRIFT = 0.3;             // how far the can creeps round while it rests
-    var LIFT = 150;              // how far a can rises when a different bottle takes its place
-    var SHADOW = { floor: [0.04, 0.10, 0.34], glass: [0.12, 0.32, 0.48] };
-    var roomy = window.matchMedia("(min-height: 560px)");
-    var units = !!(window.CSS && CSS.supports && CSS.supports("height", "1svh"));
-    var info = steps.map(function (s) {
-      return { pic: s.getAttribute("data-pic"), shape: s.getAttribute("data-shape"), job: s.getAttribute("data-job") };
-    });
-    var on = false, viewer = null, kit = null, want = 0, at = 0, frame = 0, then = 0, active = -1, wipe = -1;
-
-    // where the scroll is, counted in steps
-    function read() {
-      var box = el.getBoundingClientRect(), travel = box.height - pin.offsetHeight;
-      want = travel > 0 ? clamp(-box.top / travel, 0, 1) * SPAN : 0;
-    }
-
-    // the 3D can sits exactly where the still picture of the step is
-    function place() {
-      var best = null, home = pin.getBoundingClientRect();
-      steps.forEach(function (s) {
-        var r = $(".step-pic", s).getBoundingClientRect();
-        if (!best || r.height < best.height) best = r;
-      });
-      stage.style.left = (best.left - home.left) + "px";
-      stage.style.top = (best.top - home.top) + "px";
-      stage.style.width = best.width + "px";
-      stage.style.height = best.height + "px";
-      if (viewer) viewer.resize();
-    }
-
-    function pose(i, u, turn) {
-      var a = info[i], b = info[Math.min(N - 1, i + 1)];
-      var rest = REST[a.shape] + (REST[b.shape] - REST[a.shape]) * turn;
-      viewer.yaw = rest + TAU * turn + DRIFT * (u - turn);
-      if (a.shape === b.shape) {
-        // same bottle, next scent: the liquid changes while the back faces you
-        dress(viewer, kit, a.shape, a.pic, b.pic);
-        viewer.mix = smooth((turn - 0.25) / 0.5);
-        viewer.alpha = 1;
-        viewer.offsetY = 0;
-        viewer.opts.shadowColor = SHADOW[a.job];
-      } else {
-        // a different bottle: this one lifts away, the next one is set down
-        var first = turn < 0.5, gone = first ? smooth((turn - 0.2) / 0.3) : 1 - smooth((turn - 0.5) / 0.3);
-        var now = first ? a : b;
-        dress(viewer, kit, now.shape, now.pic);
-        viewer.mix = 0;
-        viewer.alpha = 1 - gone;
-        viewer.offsetY = LIFT * gone;
-        viewer.opts.shadowColor = SHADOW[now.job];
-      }
-      viewer.draw();
-    }
-
-    function apply(f) {
-      var i = clamp(Math.floor(f), 0, N - 1), u = f - i, final = i === N - 1;
-      var turn = final ? 0 : smooth((u - HOLD) / (1 - HOLD));
-      var now = turn > 0.5 ? i + 1 : i;
-      if (now !== active) {
-        active = now;
-        steps.forEach(function (s, k) { s.classList.toggle("is-on", k === now); });
-        el.classList.toggle("is-glass", info[now].job === "glass");
-      }
-      // the tally fills one stroke per step; the slash crosses at the end
-      marks.forEach(function (m, k) { m.classList.toggle("is-on", k < N ? k <= now : f > SPAN - 0.3); });
-      // the floor changes colour with the job, in step with the scroll
-      var next = info[Math.min(N - 1, i + 1)];
-      var w = info[i].job === "glass" ? 1 : next.job === "glass" ? smooth((turn - 0.1) / 0.8) : 0;
-      w = Math.round(w * 500) / 500;
-      if (w !== wipe) { wipe = w; floor.style.setProperty("--wipe", w); }
-      if (viewer) pose(i, u, turn);
-    }
-
-    // follow the scroll a little softly, so a mouse wheel does not make the can jump
-    function tick(now) {
-      // time since the last frame; the first frame after a pause counts as one ordinary frame
-      var dt = then ? clamp(now - then, 0, 64) : 16;
-      then = now;
-      at += (want - at) * (1 - Math.exp(-dt / 110));
-      if (Math.abs(want - at) < 0.0008) at = want;
-      apply(at);
-      frame = at === want ? 0 : requestAnimationFrame(tick);
-    }
-    function follow() {
-      if (!on) return;
-      read();
-      if (!frame && want !== at) { then = 0; frame = requestAnimationFrame(tick); }
-    }
-
-    function refit() {
-      if (!on) return;
-      place();
-      read();
-      at = want;
-      apply(at);
-    }
-
-    function check() {
-      var should = units && roomy.matches && !calm.matches;
-      if (should === on) return;
-      on = should;
-      el.classList.toggle("is-live", on);
-      if (on) { el.style.setProperty("--span", SPAN); active = -1; refit(); }
-      else { cancelAnimationFrame(frame); frame = 0; }
-    }
-
-    window.addEventListener("scroll", follow, { passive: true });
-    window.addEventListener("resize", refit);
-    if (window.ResizeObserver) new ResizeObserver(refit).observe(pin);
-    watch(roomy, check);
-    watch(calm, check);
-    check();
-
-    whenIdle(function () {
-      if (!on) return;
-      loadViewer().then(function (Viewer) {
-        return loadKit(Viewer, unique(info.map(function (s) { return s.pic; })), unique(info.map(function (s) { return s.shape; })))
-          .then(function (got) {
-            kit = got;
-            viewer = new Viewer(canvas, { fit: 0.80, pitch: 0.10, shadow: 0.38, shadowColor: SHADOW.floor, maxDpr: 2 });
-            refit();
-            el.classList.add("is-3d");
-          });
-      }).catch(function () { /* no 3D here: the still pictures change instead */ });
-    });
+  function whenIdle(fn) {
+    function go() { if (window.requestIdleCallback) requestIdleCallback(fn, { timeout: 1500 }); else setTimeout(fn, 200); }
+    if (doc.readyState === "complete") go(); else window.addEventListener("load", go);
   }
 
-  var pdp = $("[data-pdp]"), scene = $("[data-scene]");
+  var pdp = $("[data-pdp]");
   if (pdp) startProduct(pdp);
-  if (scene) startScene(scene);
 })();

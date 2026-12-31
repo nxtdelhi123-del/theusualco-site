@@ -524,6 +524,8 @@ a { color: inherit; }
 .prices h2 { font-size: 1.5rem; font-weight: var(--heavy); letter-spacing: -0.02em; line-height: 1.1; }
 .prices h3 { margin-block-start: 1.25em; }
 .prices .note { margin-block-start: 1.1em; font-size: .9375rem; }
+.prices .to-shop { margin-block-start: .35em; font-weight: 600; }
+.prices .to-shop a { display: inline-flex; align-items: center; min-block-size: 44px; }
 /* a browser without drop-downs shows the prices as a plain part of the page */
 @supports not selector(:popover-open) {
   .prices { position: static; opacity: 1; transform: none; margin: 0 var(--side) 6rem; max-block-size: none; }

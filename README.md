@@ -1,7 +1,6 @@
-# The Usual website
+# The Usual Co website
 
-The source of <https://theusualco.in>: the store of The Usual Co, Dwarka, New
-Delhi. A buyer picks floor and glass cleaners and sends the order on WhatsApp.
+The source of <https://theusualco.in>: the store of The Usual Co, New Delhi. A buyer picks floor and glass cleaners and sends the order on WhatsApp.
 
 It is a plain static site on GitHub Pages. There is no server, no database and
 no payment. Whatever is pushed to the `main` branch is live about a minute later.
@@ -12,7 +11,7 @@ no payment. Whatever is pushed to the `main` branch is live about a minute later
 | --- | --- |
 | `/` | Home: the landing page. The can turns as you scroll or drag, Prices is a drop-down, and the order button pops up at the bottom. |
 | `/shop/` | Everything on sale, each with its price and an Add to cart button. |
-| `/shop/<product>/` | One page per product, with a pack that can be turned. A scent is picked with the address ending, for example `/shop/floor-cleaner/#floor-white`. |
+| `/shop/<product>/` | One page per product, with a can that turns as you drag it. A scent is picked with the address ending, for example `/shop/floor-cleaner/#floor-white`. |
 | `/about/`, `/contact/` | The brand, how to reach it, how to order and the questions. |
 | the cart | Opens over any page from "Cart". It ends in "Send order on WhatsApp", which opens WhatsApp with the order typed out. Nothing is sent until the buyer presses send there. |
 
@@ -29,24 +28,19 @@ Everything the site sells and says about the business is in **`catalog.json`**.
 4. Commit and push to `main`.
 
 The `.html` files, `sitemap.xml`, `robots.txt` and the copies in `assets/` of
-`site.css`, `app.js` and `viewer.js` are written by `build.mjs`. Never edit them
+`site.css` and `app.js` are written by `build.mjs`. Never edit them
 by hand: the next build overwrites them. Edit `src/` and `catalog.json`.
 
 In `catalog.json`:
 
 - `site`: name, WhatsApp number, email, place, GST percent.
 - `products`: what is on sale. A product with a `pick` (such as Scent) lets the
-  buyer choose between its `variants`. A variant marked `extra` has no picture
-  of its own and is offered as a line under the main one.
-- `soon`: the "Coming next" tiles.
-- `faq`: the questions on the home page.
+  buyer choose between its `variants`. A variant marked `extra` or `noPicture`
+  has no picture of its own and is offered as a line with its price. `turn`
+  names the folder in `landing/can/` with that can seen from every side.
+- `faq`: the questions on `/contact/`.
 
-A new product also needs its pictures (see "New label artwork").
-
-The picture that shows when the link is shared is a snapshot of the first
-screen, and it has the lowest price on it. After that price, the headline or
-the logo changes, serve the folder on port 8770 (see "New label artwork") and
-run `node tools/shoot_share.js`.
+A new product also needs its picture (see "New pictures").
 
 ## Words
 
@@ -63,61 +57,28 @@ it finds one.
 
 ## Look
 
-The look follows the owner's brand kit: yellow ground, maroon text, pink accent,
-one colour per job (blue Floor, sky Glass, green Dishes), the tally-mark logo,
-Anek Latin (wide and extra bold for headlines) and Anek Devanagari for the Hindi
-job words. The colours are the variables at the top of `src/site.css`. The logo
-is never tilted, outlined or recoloured.
-
-Sizes follow the height of the window as well as its width, so the first screen
-and the product page fit a short laptop window. After a layout change, look at
-1366 x 657 and 390 x 844 at least.
+The look is the owner's final brand kit: newsprint, ink, one press red for the
+main action, Public Sans, Anek Devanagari for Hindi, the lowercase name as on
+the sign, and the paired rule of a newspaper masthead. The colours are the
+variables at the top of `src/site.css` (shop pages) and `landing/app.css` (home).
 
 ## What is where
 
 | Path | What it is |
 | --- | --- |
 | `catalog.json` | Products, prices, questions. The one file to edit for everyday changes. |
-| `build.mjs` | Makes every page, the sitemap, and the published copies of the style sheet and scripts. Also holds the table of addresses from the earlier sites (`MOVED`, `OLD_PICKS`, `OLD_HOME`), so links people saved still land. |
-| `src/site.css` | All styling. |
-| `src/app.js` | The cart, the scent picker, the turning pack and the scroll scene. No libraries. |
-| `src/viewer.js` | The 3D pack viewer (WebGL, no library). |
-| `src/logo.svg`, `src/tally.svg` | The logo and the tally mark, drawn into the pages. |
-| `assets/m` | The 3D shapes of the can and the spray bottle. Carried over unchanged from the earlier site: the scripts that made them are `tools/shapes.py` and `tools/make_assets.py` in commit `9c2604b`. |
-| `assets/t` | The pictures wrapped onto the shapes: plastic, liquid, cap and label. Made by `tools/make_art.py`. |
-| `assets/shots` | Still pictures of the packs, shown before the 3D loads and wherever 3D is not available. Made by `tools/shoot.js` and `tools/pack_shots.py`. |
-| `assets/fonts` | The web fonts, cut down to what the site uses, with their licence. Made by `tools/make_fonts.py`. |
-| `assets/img` | Icons, the picture shown when the link is shared, and the photo of the first batch. The share picture and the PNG icons are made by `tools/shoot_share.js`. |
-| `art/labels` | The brand kit's label print files, as pictures. |
-| `tools/` | The scripts above and `check.js`. Not needed for everyday changes. |
+| `build.mjs` | Makes every page, the sitemap, and the published copies of the style sheet and script. Also holds the table of addresses from the earlier sites (`MOVED`, `OLD_PICKS`, `OLD_HOME`), so links people saved still land. |
+| `src/site.css`, `src/app.js` | The styles of the shop pages; the cart, the scent picker and the turning can. No libraries. |
+| `src/landing.html`, `landing/` | The home page: its words, and its styles, script, fonts and pictures. |
+| `assets/shots` | The shop's pictures, made by `tools/make_cards.py`. |
+| `assets/fonts` | The Hindi font of the shop pages. It holds only the letters of the two words there; a new Hindi word needs a new cut. |
 | `CNAME`, `.nojekyll` | Tell GitHub Pages the domain, and to serve the files as they are. Leave them. |
 
-## New label artwork
+## New pictures
 
-When a label changes or a product is added:
-
-```
-pip install pillow numpy fonttools brotli
-python3 tools/make_art.py                 # label + pack colours -> assets/t
-python3 -m http.server 8770 --bind 127.0.0.1 &
-node tools/shoot.js                       # still pictures from the 3D model -> art/shots
-python3 tools/pack_shots.py               # -> assets/shots
-node build.mjs
-```
-
-`tools/make_art.py` lists each pack: its liquid colour, its label picture in
-`art/labels`, and where the label sits. `tools/shoot.js` lists the stills to take.
-
-## Hindi words and the fonts
-
-The Hindi font is large, so the copy on the site holds only the letters of the
-Hindi words that are typed on the pages. After a new Hindi word goes into
-`catalog.json`, `node build.mjs` says that letters are missing. Then:
-
-```
-python3 tools/make_fonts.py
-node build.mjs
-```
+`python3 tools/make_cards.py <folder>` (needs pillow and numpy) sets the pack
+renders of the brand kit on the wall and floor of the site. The script lists each
+pack and its floor colour. The earlier look and its tools are in commit `ab7b261`.
 
 ## Check before going live
 

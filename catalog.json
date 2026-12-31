@@ -1,13 +1,13 @@
 {
-  "_readme": "Everything the site sells and says about the business lives in this file. To change a price or add a product: edit it here, run `node build.mjs`, then commit and push. Keep the words plain: say what a product is for and where it is used, and nothing about what it does to dirt or anything else. A product with a `pick` (such as Scent) lets the buyer choose between its variants. A variant marked `extra` has no picture of its own and is offered as a line under the main one.",
+  "_readme": "Everything the site sells and says about the business lives in this file. To change a price or add a product: edit it here, run `node build.mjs`, then commit and push. Keep the words plain: say what a product is for and where it is used, and nothing about what it does to dirt or anything else. A product with a `pick` (such as Scent) lets the buyer choose between its variants. A variant marked `extra` or `noPicture` has no picture of its own and is offered as a line with its price. `turn` names the folder in landing/can/ with the pictures of that can from every side.",
   "site": {
-    "name": "The Usual",
+    "name": "The Usual Co",
     "business": "The Usual Co",
     "url": "https://theusualco.in/",
     "whatsapp": "918920495489",
     "whatsappPretty": "+91 89204 95489",
     "email": "support@theusualco.in",
-    "place": "Dwarka, New Delhi",
+    "place": "New Delhi",
     "gstPercent": 18
   },
   "products": [
@@ -22,10 +22,10 @@
       "about": "An everyday floor cleaner in a five litre can. Four to choose from: three scents and the plain white one.",
       "use": "Floors",
       "variants": [
-        { "id": "floor-rose", "name": "Rose", "size": "5 L", "unit": "5 L can", "price": 199, "chip": "#F7A8BF" },
-        { "id": "floor-passionfruit", "name": "Passionfruit", "size": "5 L", "unit": "5 L can", "price": 199, "chip": "#FFE58A" },
-        { "id": "floor-fountain-blue", "name": "Fountain Blue", "size": "5 L", "unit": "5 L can", "price": 199, "chip": "#FFFFFF" },
-        { "id": "floor-white", "name": "White", "size": "5 L", "unit": "5 L can", "price": 150, "chip": "#FFFFFF" }
+        { "id": "floor-rose", "name": "Rose", "size": "5 L", "unit": "5 L can", "price": 199, "chip": "#EC7F8C", "turn": "rose" },
+        { "id": "floor-passionfruit", "name": "Passionfruit", "size": "5 L", "unit": "5 L can", "price": 199, "chip": "#E9CF4E", "turn": "passion" },
+        { "id": "floor-fountain-blue", "name": "Fountain Blue", "size": "5 L", "unit": "5 L can", "price": 199, "chip": "#7FC4E8", "noPicture": true },
+        { "id": "floor-white", "name": "White", "size": "5 L", "unit": "5 L can", "price": 150, "chip": "#FFFFFF", "turn": "white" }
       ]
     },
     {
@@ -43,13 +43,8 @@
       ]
     }
   ],
-  "soon": [
-    { "name": "Dish liquid", "job": "Dishes", "hindi": "बर्तन", "colour": "dishes", "use": "For kitchens" },
-    { "name": "Car shampoo", "job": "Cars", "hindi": "गाड़ी", "colour": "maroon", "use": "For cars, bikes and fleet vehicles" },
-    { "name": "More floor scents", "job": "Floor", "hindi": "फ़र्श", "colour": "floor", "use": "New scents for the floor cleaner" }
-  ],
   "faq": [
-    { "q": "Where do you deliver?", "a": "We are in Dwarka, New Delhi, and delivery in Dwarka is free. Somewhere else in Delhi? Ask us on WhatsApp." },
+    { "q": "Where do you deliver?", "a": "Delivery in Dwarka is free. Somewhere else in Delhi? Ask us on WhatsApp." },
     { "q": "Are these the final prices?", "a": "Prices are before 18% GST, and every order comes with a GST bill. Buying 50 cans or more? Ask us for the big-order rate." },
     { "q": "How do I order?", "a": "Add what you need in the shop, then press Send order on WhatsApp. WhatsApp opens with your order already typed out. We reply there with your delivery day." },
     { "q": "How do I reorder?", "a": "Come back on the same phone and tap Same again. Your last order returns in one tap." },
