@@ -11,7 +11,7 @@
 <link rel="preload" href="assets/fonts/public-sans.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/can/rose/l/083.webp" as="image" type="image/webp" fetchpriority="high">
 <link rel="stylesheet" href="assets/menu.css">
-<link rel="stylesheet" href="assets/app.css">
+<link rel="stylesheet" href="assets/app.css?v=2">
 <script>document.documentElement.classList.add('js')</script>
 </head>
 <body>
@@ -24,7 +24,7 @@
 
 <div class="bar" id="bar">
   <a class="bar-home" href="#top" aria-label="The Usual Co, back to the top"><svg class="logo" viewBox="0 0 766 171" aria-hidden="true"><use href="#logo-line"/></svg></a>
-  <a class="button small" href="https://wa.me/918920495489?text=Hello%20The%20Usual%20Co.%20I%20would%20like%20to%20order." target="_blank" rel="noopener">Order on WhatsApp</a>
+  <button type="button" class="drop" popovertarget="prices" aria-haspopup="dialog">Prices<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.75 6 6.25l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
 </div>
 
 <main id="main">
@@ -50,7 +50,7 @@
     <nav class="menu" data-ts-menu aria-label="Main">
       <a href="#top" rel="home" aria-label="The Usual Co"><svg class="logo" viewBox="0 0 766 171" aria-hidden="true"><use href="#logo-line"/></svg></a>
       <a href="#the-can">The can</a>
-      <a href="#prices">Prices</a>
+      <button type="button" class="drop" popovertarget="prices" aria-haspopup="dialog">Prices<svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.75 6 6.25l4.5-4.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
     </nav>
     <div class="head">
       <h1 class="title"><span class="line">Today’s news:</span> <span class="line">same as</span> <span class="line">yesterday.</span></h1>
@@ -58,7 +58,6 @@
     </div>
     <div class="lede">
       <p class="context">Floor and glass cleaners for hotels, restaurants and offices in Delhi.</p>
-      <div class="action"><a class="button" href="https://wa.me/918920495489?text=Hello%20The%20Usual%20Co.%20I%20would%20like%20to%20order." target="_blank" rel="noopener">Order on WhatsApp</a></div>
     </div>
   </section>
 
@@ -78,18 +77,21 @@
         <button type="button" class="chip" data-scent-chip="1" aria-pressed="false"><i></i>Passionfruit</button>
         <button type="button" class="chip" data-scent-chip="2" aria-pressed="false"><i></i>White</button>
       </div>
-      <p class="readout" aria-live="polite"><span class="read-name" id="scent-name">Rose · <span lang="hi">गुलाब</span></span><span class="read-price" id="scent-price">₹199 for a 5 L can</span></p>
-      <p class="pick"><a class="link" id="scent-order" href="https://wa.me/918920495489?text=Hello%20The%20Usual%20Co.%20I%20would%20like%20to%20order%20Rose%20floor%20cleaner%2C%205%20L%20can." target="_blank" rel="noopener">Order Rose on WhatsApp</a></p>
+      <p class="readout" aria-live="polite"><span class="read-name" id="scent-name">Rose · <span lang="hi">गुलाब</span></span></p>
     </div>
   </section>
 
 </div>
 
-<section class="flow piece-label" id="label" aria-labelledby="label-h">
-  <figure class="work"><img src="assets/img/label-on-can.webp" width="1200" height="1200" alt="The front of the sleeve on a Rose can, seen close. It says the usual co., then Floor in large letters with फ़र्श under it, and a red box that says 5 L, Rose." loading="lazy" decoding="async"></figure>
+<section class="flow piece-glass" id="glass" aria-labelledby="glass-h">
+  <figure class="work"><img src="assets/img/spray.webp" width="1080" height="1440" alt="A clear 500 ml spray bottle of blue glass cleaner with a blue trigger. Its label says the usual co., Glass, and काँच." loading="lazy" decoding="async"></figure>
   <div class="context">
-    <h2 id="label-h" class="say" data-words>Every can says what it is for, in English and in Hindi.</h2>
-    <p>The job is the biggest word on the label. The scent is in the red box under it.</p>
+    <h2 id="glass-h" class="say" data-words>And a blue one for the glass.</h2>
+    <p>Our glass cleaner comes in a 500 ml spray bottle. When the bottle runs out, fill it again from a 5 L refill.</p>
+    <dl class="facts">
+      <div><dt>Spray bottle</dt><dd>500 ml</dd></div>
+      <div><dt>Refill, made to order</dt><dd>5 L</dd></div>
+    </dl>
   </div>
 </section>
 
@@ -108,8 +110,23 @@
   <p class="context">A batch of floor cleaner, filled and capped.</p>
 </section>
 
-<section class="flow piece-prices" id="prices" aria-labelledby="prices-h">
-  <div class="records">
+<section class="flow piece-order" id="order" aria-labelledby="order-h">
+  <h2 id="order-h" class="heading">Tell us your usual.</h2>
+  <p class="context">Send us a message on WhatsApp with what you need and where to bring it. You can also call <a class="link" href="tel:+918920495489">89204 95489</a>.</p>
+</section>
+
+</main>
+
+<footer class="foot">
+  <a class="foot-home" href="#top" aria-label="The Usual Co, back to the top"><svg class="logo-stack" viewBox="0 0 614 658" aria-hidden="true"><use href="#logo-stack"/></svg></a>
+  <div class="foot-lines">
+    <p>The Usual Co, New Delhi</p>
+    <p><a class="link" href="https://wa.me/918920495489?text=Hello%20The%20Usual%20Co.%20I%20would%20like%20to%20order." target="_blank" rel="noopener">WhatsApp 89204 95489</a></p>
+    <p><a class="link" href="mailto:support@theusualco.in">support@theusualco.in</a></p>
+  </div>
+</footer>
+
+<div class="prices records" id="prices" popover role="dialog" aria-labelledby="prices-h">
     <h2 id="prices-h">Prices</h2>
     <h3>Floor cleaner, 5 L can</h3>
     <dl>
@@ -124,30 +141,13 @@
       <div><dt>5 L refill, made to order</dt><dd>₹199</dd></div>
     </dl>
     <p class="note">Prices are before 18% GST. Every order comes with a GST bill.</p>
-  </div>
-</section>
+</div>
 
-<section class="flow piece-order" id="order" aria-labelledby="order-h">
-  <h2 id="order-h" class="heading">Tell us your usual.</h2>
-  <p class="context">Send us a message on WhatsApp with what you need and where to bring it.</p>
-  <div class="action">
-    <a class="button" href="https://wa.me/918920495489?text=Hello%20The%20Usual%20Co.%20I%20would%20like%20to%20order." target="_blank" rel="noopener">Order on WhatsApp</a>
-    <p class="or">or call <a class="link" href="tel:+918920495489">89204 95489</a></p>
-  </div>
-</section>
+<aside class="pop" id="pop" aria-label="Order">
+  <p id="pop-what">Ready to order?</p>
+  <a class="button" id="pop-order" href="https://wa.me/918920495489?text=Hello%20The%20Usual%20Co.%20I%20would%20like%20to%20order." target="_blank" rel="noopener">Order on WhatsApp</a>
+</aside>
 
-</main>
-
-<footer class="foot">
-  <a class="foot-home" href="#top" aria-label="The Usual Co, back to the top"><svg class="logo-stack" viewBox="0 0 614 658" aria-hidden="true"><use href="#logo-stack"/></svg></a>
-  <div class="foot-lines">
-    <p>The Usual Co, New Delhi</p>
-    <p><a class="link" href="https://wa.me/918920495489?text=Hello%20The%20Usual%20Co.%20I%20would%20like%20to%20order." target="_blank" rel="noopener">WhatsApp 89204 95489</a></p>
-    <p><a class="link" href="mailto:support@theusualco.in">support@theusualco.in</a></p>
-  </div>
-</footer>
-
-<script src="assets/menu.js" defer></script>
-<script src="assets/app.js" defer></script>
+<script src="assets/app.js?v=2" defer></script>
 </body>
 </html>

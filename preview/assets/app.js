@@ -1,6 +1,40 @@
 /* The Usual Co: the can on its floor.
    The can is 96 pictures of one turn. Scrolling turns it and carries the next
    scent across it; dragging turns it by hand. */
+/* the prices drop from whichever "Prices" was pressed, and fold away as the page moves on */
+(function () {
+  'use strict';
+  var panel = document.getElementById('prices'), root = document.documentElement;
+  if (!panel || !panel.showPopover) return;
+  var from = null, y0 = 0;
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('.drop');
+    if (b) from = b;
+  }, true);
+  panel.addEventListener('beforetoggle', function (e) {
+    var open = e.newState === 'open';
+    root.classList.toggle('prices-open', open);
+    if (!open) return;
+    y0 = window.scrollY;
+    panel.scrollTop = 0;
+    var host = from && (from.closest('.bar') || from.closest('.menu'));
+    if (host) panel.style.setProperty('--drop-top', Math.round(Math.max(0, host.getBoundingClientRect().bottom) + 8) + 'px');
+  });
+  window.addEventListener('scroll', function () {
+    if (panel.matches(':popover-open') && Math.abs(window.scrollY - y0) > 40) panel.hidePopover();
+  }, { passive: true });
+})();
+
+/* the order pop-up rises once the can has arrived, or as soon as the page moves */
+(function () {
+  'use strict';
+  var pop = document.getElementById('pop');
+  if (!pop) return;
+  function up() { pop.classList.add('on'); }
+  window.setTimeout(up, 1900);
+  window.addEventListener('scroll', up, { passive: true, once: true });
+})();
+
 (function () {
   'use strict';
 
@@ -21,11 +55,10 @@
   var chips = Array.prototype.slice.call(doc.querySelectorAll('[data-scent-chip]'));
   var readout = doc.querySelector('.readout');
   var readName = doc.getElementById('scent-name');
-  var readPrice = doc.getElementById('scent-price');
-  var pick = doc.getElementById('scent-order');
-  var WA = pick ? pick.getAttribute('href').split('?')[0] + '?text=' : '';
+  var pop = doc.getElementById('pop'), popWhat = doc.getElementById('pop-what'), popLink = doc.getElementById('pop-order');
+  var WA = popLink ? popLink.getAttribute('href').split('?')[0] + '?text=' : '';
   var bar = doc.getElementById('bar');
-  var order = doc.getElementById('order');
+  var glass = doc.getElementById('glass');
   var say = doc.querySelector('[data-words]');
 
   var reduce = win.matchMedia('(prefers-reduced-motion: reduce)');
@@ -43,9 +76,9 @@
   /* where the can rests for each scent: Rose at SHOW, Passionfruit straight on, White back at the opening angle */
   var REST = [SHOW, 720, 720 - (360 - HERO)];
   var SCENTS = [
-    { id: 'rose', name: 'Rose', hi: 'गुलाब', price: '₹199 for a 5 L can' },
-    { id: 'passion', name: 'Passionfruit', hi: 'पैशनफ्रूट', price: '₹199 for a 5 L can' },
-    { id: 'white', name: 'White', hi: 'सफ़ेद', price: '₹150 for a 5 L can' }
+    { id: 'rose', name: 'Rose', hi: 'गुलाब' },
+    { id: 'passion', name: 'Passionfruit', hi: 'पैशनफ्रूट' },
+    { id: 'white', name: 'White', hi: 'सफ़ेद' }
   ];
   var LAST = SCENTS.length - 1;
   /* twice-size pictures of the angles the can rests on, for big sharp screens */
@@ -153,7 +186,7 @@
 
   /* ---------- where things are ---------- */
   var G = { W: 0, H: 0, left: 0, top: 0, w: 0, h: 0, v: 0 };
-  var A = { a1: 0, holdEnd: 0, coEnd: 0, mv: 0, unpin: 0, orderTop: Infinity };
+  var A = { a1: 0, holdEnd: 0, coEnd: 0, mv: 0, unpin: 0 };
   var degPerPx = 0.6;
 
   var probe = doc.createElement('div');
@@ -190,7 +223,6 @@
     A.coEnd = A.holdEnd;
     A.unpin = topOf(shelf) + shelf.offsetHeight -
       (parseFloat(win.getComputedStyle(shelf).paddingBottom) || 0) - stage.offsetHeight;
-    A.orderTop = order ? topOf(order) : Infinity;
     lastClip = '';
   }
 
@@ -327,11 +359,6 @@
       var h = doc.createElement('span');
       h.lang = 'hi'; h.textContent = s.hi;
       readName.appendChild(h);
-      readPrice.textContent = s.price;
-      if (pick) {
-        pick.textContent = 'Order ' + s.name + ' on WhatsApp';
-        pick.href = WA + encodeURIComponent('Hello The Usual Co. I would like to order ' + s.name + ' floor cleaner, 5 L can.');
-      }
       readout.classList.remove('swap');
     }, reduce.matches ? 0 : 150);
   }
@@ -437,9 +464,31 @@
     lastInput = now();
   }
 
+  /* ---------- the pop-up offers what is on the screen, and writes it in the message ---------- */
+  var offered = '', offerT = 0;
+  function offer(y) {
+    if (!popLink || !popWhat) return;
+    var what = '', msg = 'Hello The Usual Co. I would like to order';
+    var g = glass && glass.getBoundingClientRect(), mid = G.v * 0.55;
+    if (g && g.top < mid && g.bottom > mid) { what = 'Glass cleaner, 500\u00a0ml'; msg += ' glass cleaner, 500 ml bottle.'; }
+    else if (y > A.mv - 0.15 * G.v && y < A.unpin + 0.4 * G.v) {
+      var s = SCENTS[clamp(Math.round(scentPos), 0, LAST)];
+      what = s.name + ', 5\u00a0L\u00a0can'; msg += ' ' + s.name + ' floor cleaner, 5 L can.';
+    } else { what = 'Ready to order?'; msg += '.'; }
+    if (what === offered) return;
+    var first = !offered;
+    offered = what;
+    popLink.href = WA + encodeURIComponent(msg);
+    win.clearTimeout(offerT);
+    if (first) { popWhat.textContent = what; return; }
+    pop.classList.add('swap');
+    offerT = win.setTimeout(function () { popWhat.textContent = what; pop.classList.remove('swap'); }, 140);
+  }
+
   /* ---------- scrolling ---------- */
   function barState(y) {
-    if (bar) bar.classList.toggle('on', y > A.unpin + 0.5 * G.v && y + 0.75 * G.v < A.orderTop);
+    if (bar) bar.classList.toggle('on', y > A.unpin + 0.5 * G.v);
+    offer(y);
   }
 
   var wordEls = [], wordsOn = -1;

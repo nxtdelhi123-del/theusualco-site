@@ -58,6 +58,7 @@
   --foot: 90svh;
   --horizon: calc(var(--foot) - var(--box-h) * 0.25);
   --head-h: min(5.5rem, 17svh);
+  --pop-h: 4rem;             /* the order pop-up at the bottom of the screen */
   /* the column of words on the can's left */
   --col-w: calc(var(--can-x) - var(--box-h) * 0.295 - var(--side) - 2rem);
   /* the words of the scroll scene rest above the floor line, as the headline does */
@@ -437,13 +438,8 @@ a { color: inherit; }
 .readout { display: grid; gap: .1em; margin-block-start: 1.5rem; max-inline-size: none; }
 .read-name { font-size: clamp(1.25rem, 2vw, 2.25rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; }
 .read-name [lang="hi"] { letter-spacing: 0; }
-.read-price { color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .readout.swap > * { opacity: 0; }
 .readout > * { transition: opacity 160ms ease-out; }
-/* the same order, with the scent already written in the message */
-.beat-copy > .pick { margin-block-start: .25rem; }
-.pick .link { display: inline-flex; align-items: center; min-block-size: 44px; font-weight: 600; transition: opacity 160ms ease-out; }
-.readout.swap + .pick .link { opacity: 0; }
 
 /* ---------- the bar that follows after the stage ---------- */
 .bar {
@@ -476,8 +472,86 @@ a { color: inherit; }
 @media (max-width: 350px) {
   .bar { gap: .5rem; padding-inline: 1rem; }
   .bar-home { font-size: 1.2rem; }
-  .bar .button.small { font-size: .875rem; padding-inline: .8em; }
 }
+
+/* ---------- prices: a menu that drops from the word "Prices" ---------- */
+.drop {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.drop svg { inline-size: .7em; flex: none; transition: transform 180ms var(--ease-out); }
+.prices-open .drop svg { transform: rotate(180deg); }
+@media (hover: hover) and (pointer: fine) {
+  .drop:hover { text-decoration: underline; text-underline-offset: .21em; }
+}
+.prices {
+  position: fixed;
+  inset: var(--drop-top, 5rem) var(--side) auto auto;
+  inline-size: min(25rem, calc(100vw - 2 * var(--side)));
+  max-block-size: calc(100dvh - var(--drop-top, 5rem) - var(--pop-h) - 2rem);
+  margin: 0;
+  padding: 1.25rem 1.5rem 1.4rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--ink);
+  border-block-start-width: 3px;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 1rem;
+  box-shadow: 0 14px 34px -14px rgb(21 21 21 / .35);
+  opacity: 0;
+  transform: translateY(-8px);
+  transition: opacity 140ms ease-out, transform 140ms ease-out, display 140ms allow-discrete, overlay 140ms allow-discrete;
+}
+.prices:popover-open {
+  opacity: 1;
+  transform: none;
+  transition: opacity 200ms ease-out, transform 220ms var(--ease-out), display 220ms allow-discrete, overlay 220ms allow-discrete;
+}
+@starting-style { .prices:popover-open { opacity: 0; transform: translateY(-8px); } }
+.prices h2 { font-size: 1.5rem; font-weight: var(--heavy); letter-spacing: -0.02em; line-height: 1.1; }
+.prices h3 { margin-block-start: 1.25em; }
+.prices .note { margin-block-start: 1.1em; font-size: .9375rem; }
+/* a browser without drop-downs shows the prices as a plain part of the page */
+@supports not selector(:popover-open) {
+  .prices { position: static; opacity: 1; transform: none; margin: 0 var(--side) 6rem; max-block-size: none; }
+}
+
+/* ---------- the order pop-up: it rises once the can has arrived, and stays at hand ---------- */
+.pop {
+  position: fixed;
+  z-index: 21;
+  inset: auto auto calc(1rem + env(safe-area-inset-bottom)) var(--side);
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  min-block-size: var(--pop-h);
+  padding: .5rem .5rem .5rem 1.25rem;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+  line-height: 1.25;
+  box-shadow: 0 14px 30px -12px rgb(21 21 21 / .5);
+}
+.pop p { font-size: 1.0625rem; transition: opacity 140ms ease-out; }
+.pop.swap p { opacity: 0; }
+.pop .button { flex: none; min-block-size: 3rem; font-size: 1.0625rem; }
+.pop :focus-visible { outline-color: var(--paper); }
+.js .pop { transform: translateY(calc(100% + 2rem)); visibility: hidden; }
+.js .pop.on { transform: none; visibility: visible; transition: transform 420ms var(--ease-out), visibility 0s; }
 
 /* ---------- the sections below ---------- */
 .flow {
@@ -493,15 +567,16 @@ a { color: inherit; }
 .flow figure img { inline-size: 100%; block-size: auto; }
 .flow .context { max-inline-size: 45ch; text-wrap: pretty; }
 
-/* the label, close: one picture of it on the real can, and the sentence it stands for */
-.piece-label {
+/* the glass cleaner: its bottle on the bare page, and what it comes in */
+.piece-glass {
   grid-template-areas: "work work work context context context";
-  align-items: end;
-  margin-block-start: clamp(4rem, 9vw, 10rem);
+  align-items: center;
+  margin-block-start: clamp(2.5rem, 6vw, 7rem);
 }
-.piece-label .work { grid-area: work; aspect-ratio: 1; }
-.piece-label .context { grid-area: context; max-inline-size: none; padding-inline-start: clamp(0rem, 2.4vw, 3rem); padding-block-end: .2em; }
-.piece-label .context p { margin-block-start: 1.1em; max-inline-size: 40ch; color: var(--ink-2); }
+.piece-glass .work { grid-area: work; }
+.piece-glass .work img { inline-size: auto; max-block-size: 88svh; margin-inline: auto; }
+.piece-glass .context { grid-area: context; max-inline-size: none; padding-inline-start: clamp(0rem, 2.4vw, 3rem); padding-block-end: .2em; }
+.piece-glass .context p { margin-block-start: 1.1em; max-inline-size: 40ch; color: var(--ink-2); }
 .say { font-size: clamp(1.75rem, 3.3vw, 3.75rem); text-wrap: balance; }
 .js .say .w { opacity: .24; transition: opacity 260ms ease-out; }
 .js .say .w.on { opacity: 1; }
@@ -549,11 +624,12 @@ a { color: inherit; }
 .piece-batch .work { grid-area: work; }
 .piece-batch .context { grid-area: context; color: var(--ink-2); }
 
-.piece-prices {
-  grid-template-areas: ". records records records records .";
-  margin-block: clamp(2rem, 4vw, 5rem);
-}
-.records { grid-area: records; max-inline-size: 40rem; }
+/* what it comes in */
+.facts { margin-block-start: 1.5rem; max-inline-size: 24rem; }
+.facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1.5rem; padding-block: .62em; border-block-end: 1px solid var(--hair); }
+.facts > div:first-child { border-block-start: 1px solid var(--hair); }
+.facts dd { font-weight: 700; }
+
 .records h3 {
   margin-block: 2.2em .35em;
   font-size: 1em;
@@ -575,15 +651,13 @@ a { color: inherit; }
 .piece-order {
   grid-template-areas:
     "heading heading heading heading heading ."
-    ". . context context context ."
-    ". . action action action .";
+    ". . context context context .";
   margin-block: clamp(4rem, 11vw, 13rem) clamp(4rem, 9vw, 10rem);
 }
 .piece-order .heading { grid-area: heading; font-size: clamp(2.4rem, 7vw, 7rem); font-weight: var(--black); letter-spacing: -0.035em; line-height: .98; }
+.piece-order .link { display: inline-block; padding-block: .6em; margin-block: -.6em; }
 .piece-order .context { grid-area: context; font-size: clamp(1.0625rem, 1rem + .36vw, 1.375rem); }
-.piece-order .action { grid-area: action; display: flex; flex-wrap: wrap; align-items: center; gap: .9rem 1.5rem; }
-.or { color: var(--ink-2); }
-.or .link, .foot .link { display: inline-flex; align-items: center; min-block-size: 44px; }
+.foot .link { display: inline-flex; align-items: center; min-block-size: 44px; }
 
 /* the foot of the page: the paired rule again, and the name as it hangs on the sign */
 .foot {
@@ -594,7 +668,8 @@ a { color: inherit; }
   gap: 1.5rem 3rem;
   position: relative;
   margin-inline: var(--side);
-  padding-block: clamp(1.5rem, 3vw, 2.5rem) clamp(2rem, 4vw, 3.5rem);
+  /* the last lines always clear the order pop-up */
+  padding-block: clamp(1.5rem, 3vw, 2.5rem) calc(var(--pop-h) + 2.75rem + env(safe-area-inset-bottom));
   font-size: .95em;
 }
 /* the paired rule again, thin over thick */
@@ -644,6 +719,8 @@ a { color: inherit; }
     justify-content: space-between;
     gap: .5rem 1rem;
   }
+  .pop { inset-inline: .75rem; inset-block-end: calc(.75rem + env(safe-area-inset-bottom)); justify-content: space-between; gap: .75rem; padding-inline-start: 1rem; }
+  .pop p { font-size: 1rem; }
   .menu a:not([rel~=home]) { min-inline-size: 44px; justify-content: center; }
   .head {
     max-inline-size: none;
@@ -665,12 +742,12 @@ a { color: inherit; }
   }
 
   .flow { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .piece-label {
+  .piece-glass {
     grid-template-areas:
       "work work work work"
       "context context context context";
   }
-  .piece-label .context { padding-inline-start: 0; }
+  .piece-glass .context { padding-inline-start: 0; }
   .piece-three {
     grid-template-areas:
       "heading heading heading heading"
@@ -685,12 +762,10 @@ a { color: inherit; }
   }
   .piece-batch .work { margin-inline: calc(-1 * var(--side)); }
   .piece-batch .work img { aspect-ratio: 16 / 9; object-fit: cover; object-position: 44% 50%; }
-  .piece-prices { grid-template-areas: "records records records records"; }
   .piece-order {
     grid-template-areas:
       "heading heading heading heading"
-      "context context context context"
-      "action action action action";
+      "context context context context";
   }
   .foot-lines { justify-items: start; text-align: start; }
 }
@@ -710,15 +785,53 @@ a { color: inherit; }
     --foot: 58svh;
     --box-h: min(62svh, 112vw, calc((var(--foot) - var(--head-h) - .5rem) / 0.746));
   }
-  .piece-label { grid-template-areas: "work work context context"; }
+  .piece-glass { grid-template-areas: "work work context context"; }
 }
+
+/* narrow phones: three scents on one row, the masthead on one line, and the pop-up is all button */
+@media (max-width: 389px) {
+  .chips { gap: .4rem; }
+  .chip { padding-inline: .6em .75em; gap: .4em; }
+  .menu { gap: .5rem .75rem; }
+  .menu a, .drop { white-space: nowrap; }
+}
+@media (max-width: 350px) {
+  .menu { font-size: .9375rem; }
+  .menu > [rel~=home] { font-size: 1.3rem; }
+  .chips { gap: .3rem; }
+  .chip { padding-inline: .55em .7em; font-size: .86em; }
+  .pop p { display: none; }
+  .pop .button { flex: 1; }
+}
+/* short screens: a slimmer pop-up, closer to the edge; sideways phones keep only its button */
+@media (max-height: 600px) {
+  :root { --pop-h: 3.25rem; }
+  .pop { inset-block-end: calc(.5rem + env(safe-area-inset-bottom)); padding: .25rem .25rem .25rem 1rem; }
+  .pop .button { min-block-size: 2.75rem; font-size: 1rem; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .lede { padding-block-start: .375rem; }
+  .pop { padding: .25rem; }
+  .pop p { display: none; }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .beat-copy { padding-block-start: .5rem; }
+  .beat-copy > p { margin-block-start: .6em; }
+  .chips { margin-block-start: .75rem; }
+  .readout { margin-block-start: .75rem; }
+}
+
+@media (max-width: 350px) { .pop { padding: .25rem; } }
 
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
 @media (prefers-reduced-motion: reduce) {
   .js .canbox { transform: none; }
-  .bar, .bar.on, .chip, .button { transition-duration: .01ms; }
+  .bar, .bar.on, .chip, .button, .drop svg { transition-duration: .01ms; }
+  .prices, .prices:popover-open { transform: none; }
+  .js .pop { transform: none; opacity: 0; }
+  .js .pop.on { opacity: 1; transition: opacity 200ms ease-out; }
   .co-dot, .co-line, .co span,
   .callouts.show .co-dot, .callouts.show .co-line, .callouts.show .co span {
     transform: none;
@@ -732,7 +845,7 @@ a { color: inherit; }
 }
 
 @media print {
-  .bar, .turn, .callouts { display: none; }
+  .bar, .turn, .callouts, .pop { display: none; }
   .js .canbox { opacity: 1; transform: none; animation: none; }
   .stage.live .poster { visibility: visible; }
 }
