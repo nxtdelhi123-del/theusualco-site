@@ -54,9 +54,9 @@ const OLD_PICKS = {
   glass: 'glass-spray', glass5: 'glass-refill',
 };
 const OLD_HOME = {
-  ...Object.fromEntries(Object.entries(OLD_PICKS).map(([was, id]) => [was, byId[id].href])),
-  shop: '/shop/', scents: '/shop/floor-cleaner/', scented: '/shop/floor-cleaner/', camphor: '/shop/floor-cleaner/',
-  gap: '/shop/floor-cleaner/', dish: '/shop/', hand: '/shop/', car: '/shop/', how: '/#order', faq: '/#questions',
+  ...Object.fromEntries(Object.entries(OLD_PICKS).filter(([was]) => was !== 'glass').map(([was, id]) => [was, byId[id].href])),
+  shop: '/shop/', scented: '/shop/floor-cleaner/', camphor: '/shop/floor-cleaner/',
+  gap: '/shop/floor-cleaner/', dish: '/shop/', hand: '/shop/', car: '/shop/', how: '/contact/#order', faq: '/contact/#questions', questions: '/contact/#questions',
 };
 for (const id of Object.values(OLD_PICKS)) if (!byId[id]) throw new Error(`OLD_PICKS points at ${id}, which is not in catalog.json`);
 const fromCan = Math.min(...variants.filter((v) => v.product.shape === 'can' && !v.extra).map((v) => v.price));   // cheapest 5 L can
@@ -103,7 +103,7 @@ function head({ title, desc, path, image = '/assets/img/og.jpg', extra = '' }) {
 
 const NAV = [
   ['/shop/', 'Shop'],
-  ['/#order', 'How to order'],
+  ['/contact/#order', 'How to order'],
   ['/about/', 'About'],
   ['/contact/', 'Contact'],
 ];
@@ -148,12 +148,12 @@ function footer() {
         <h2>Shop</h2>
         <a href="/shop/floor-cleaner/">Floor cleaner</a>
         <a href="/shop/glass-cleaner/">Glass cleaner</a>
-        <a href="/#prices">Price list</a>
+        <a href="/shop/">Price list</a>
       </div>
       <div>
         <h2>Help</h2>
-        <a href="/#order">How to order</a>
-        <a href="/#questions">Questions</a>
+        <a href="/contact/#order">How to order</a>
+        <a href="/contact/#questions">Questions</a>
         <a href="/about/">About</a>
       </div>
       <div>
@@ -237,156 +237,37 @@ function card(v, tag = 'h3') {
 
 const shelf = variants.filter((v) => !v.extra);
 
-// ---- home
+// ---- home: the landing page. Its words are in src/landing.html, its styles, script and pictures in landing/.
+// It is only a landing page: no shop, no cart. Prices sit in its drop-down, taken from catalog.json by hand,
+// so a changed price has to be changed in src/landing.html too (the build stops if one is missing there).
+const fingerprint = (file) => createHash('sha1').update(readFileSync(join(ROOT, file))).digest('hex').slice(0, 8);
 function home() {
-  const steps = ['floor-rose', 'floor-passionfruit', 'floor-white', 'glass-spray'].map((id) => byId[id]);
-  const stepHtml = steps.map((v, i) => {
-    const p = v.product;
-    return `<li class="step${i === 0 ? ' is-on' : ''}" data-step data-pic="${v.picture}" data-shape="${p.shape}" data-job="${p.colour}">
-        <div class="step-text">
-          <p class="step-word">${esc(p.job)} <span lang="hi">${p.hindi}</span></p>
-          <p class="step-name">${p.pick === 'Scent' ? chip(v) + ' ' : ''}${esc(p.name)}, ${esc(v.unit)}</p>
-          <div class="step-buy">
-            <b class="price">${rupee(v.price)}</b>
-            ${buy(v.id, 'Add to cart')}
-          </div>
-        </div>
-        <img class="step-pic" src="/assets/shots/card-${v.picture}.webp" width="700" height="900" alt="${esc(v.title)}, ${esc(v.unit)}" loading="lazy" decoding="async">
-      </li>`;
-  }).join('\n      ');
-
-  const priceRows = [
-    ['Floor cleaner, White', '5 L can', byId['floor-white'].price, ''],
-    ['Floor cleaner, Rose, Passionfruit or Fountain Blue', '5 L can', byId['floor-rose'].price, ''],
-    ['Glass cleaner', '500 ml spray bottle', byId['glass-spray'].price, ''],
-    ['Glass cleaner, refill can', '5 L can', byId['glass-refill'].price, 'Made to order'],
-  ].map(([name, size, price, note]) => `<tr>
-          <th scope="row">${esc(name)}${note ? ` <small>${esc(note)}</small>` : ''}</th>
-          <td>${esc(size)}</td>
-          <td class="num">${rupee(price)}</td>
-        </tr>`).join('\n        ');
-
-  // each one is drawn like its label: the brand, the job word in English and Hindi, the product
-  const soon = cat.soon.map((s) => `<li class="soon soon-${s.colour}">
-        <span class="soon-logo" aria-hidden="true">${logo}</span>
-        <p class="soon-word">${esc(s.job)}${s.hindi ? ` <span lang="hi">${s.hindi}</span>` : ''}</p>
-        <div class="soon-foot">
-          <div>
-            <h3>${esc(s.name)}</h3>
-            <p>${esc(s.use)}</p>
-          </div>
-          <a href="${wa(`Hi The Usual, tell me when this is ready: ${s.name}.`)}" target="_blank" rel="noopener" aria-label="Tell me when it is ready: ${esc(s.name)}">Tell me when it is ready</a>
-        </div>
-      </li>`).join('\n      ');
-
-  const faq = cat.faq.map((f) => `<details>
-        <summary>${esc(f.q)}</summary>
-        <p>${esc(f.a)}</p>
-      </details>`).join('\n      ');
-
-  const sample = `Hi The Usual, here is my order:
-2 x Floor cleaner, Rose, 5 L can = ${rupee(2 * byId['floor-rose'].price)}
-1 x Glass cleaner, 500 ml spray bottle = ${rupee(byId['glass-spray'].price)}
-Total before GST: ${rupee(2 * byId['floor-rose'].price + byId['glass-spray'].price)}`;
-
-  return head({
-    title: 'The Usual. Floor and glass cleaners for hotels, restaurants and offices in Delhi',
-    desc: `Floor cleaner in 5 L cans from ${rupee(fromCan)} and glass cleaner in 500 ml sprays at ${rupee(byId['glass-spray'].price)}. Order on WhatsApp, free delivery in Dwarka, GST bill with every order.`,
-    path: '/',
-    extra: `
-<script>(function(){var m=${JSON.stringify(OLD_HOME)},h=location.hash.slice(1);if(m.hasOwnProperty(h))location.replace(m[h])})()</script>`,
-  }) + `
-${header('/')}
-<main id="main">
-  <section class="hero">
-    <div class="hero-copy">
-      <h1>The usual,<br>please.</h1>
-      <p>Floor and glass cleaners for hotels, restaurants and offices in Delhi. Order on WhatsApp, then reorder with one message.</p>
-    </div>
-    <div class="hero-act">
-      <a class="btn" href="/shop/">Shop the range</a>
-      <span>From ${rupee(fromCan)} for 5 L, before GST</span>
-    </div>
-    <div class="hero-cans">
-      <img class="back-l" src="/assets/shots/hero-white.webp" width="1050" height="1350" alt="" decoding="async">
-      <img class="back-r" src="/assets/shots/hero-passionfruit.webp" width="1050" height="1350" alt="" decoding="async">
-      <img class="front" src="/assets/shots/hero-rose.webp" width="1050" height="1350" alt="Three five litre cans of The Usual floor cleaner: Rose, Passionfruit and White." fetchpriority="high">
-    </div>
-  </section>
-
-  <section class="scene" id="range" data-scene>
-    <div class="scene-pin">
-      <div class="scene-head">
-        <h2>The word is the job.</h2>
-        <p>One label for each job, in English and Hindi. The colour of the liquid tells you the scent.</p>
-      </div>
-      <ol class="scene-steps">
-      ${stepHtml}
-      </ol>
-      <div class="scene-stage" aria-hidden="true"><canvas data-scene-canvas></canvas></div>
-      <div class="scene-floor" data-scene-floor aria-hidden="true"></div>
-      <div class="scene-tally" aria-hidden="true">${tally}</div>
-    </div>
-  </section>
-
-  <section class="order" id="order">
-    <div class="order-in">
-      <div>
-        <h2>Order on WhatsApp.</h2>
-        <ol class="how">
-          <li><h3>Pick what you need</h3><p>Add cans to your cart in the shop.</p></li>
-          <li><h3>Send it on WhatsApp</h3><p>The order opens in WhatsApp, already typed out. You press send.</p></li>
-          <li><h3>We deliver</h3><p>We reply with your delivery day. Delivery in Dwarka is free, and a GST bill comes with every order.</p></li>
-          <li><h3>Next time, one message</h3><p>Come back on the same phone and tap Same again.</p></li>
-        </ol>
-      </div>
-      <figure class="chat">
-        <figcaption>What we receive from you</figcaption>
-        <p class="bubble">${esc(sample).replace(/\n/g, '<br>')}</p>
-      </figure>
-    </div>
-  </section>
-
-  <section class="prices" id="prices">
-    <div class="prices-in">
-      <h2>Price list</h2>
-      <table>
-        <thead class="sr"><tr><th scope="col">Product</th><th scope="col">Size</th><th scope="col">Price before GST</th></tr></thead>
-        <tbody>
-        ${priceRows}
-        </tbody>
-      </table>
-      <div class="prices-note">
-        <p>Prices are before ${site.gstPercent}% GST. Buying 50 cans or more? Ask us for the big-order rate.</p>
-        <a class="btn" href="/shop/">Open the shop</a>
-      </div>
-    </div>
-  </section>
-
-  <figure class="batch">
-    <img src="/assets/img/batch.webp" width="1540" height="490" alt="Rows of five litre cans on a stone floor, filled with yellow, pink and white liquid." loading="lazy" decoding="async">
-    <figcaption>Our first batch, December 2026.</figcaption>
-  </figure>
-
-  <section class="next">
-    <div class="next-in">
-      <h2>Coming next</h2>
-      <ul class="next-list">
-      ${soon}
-      </ul>
-    </div>
-  </section>
-
-  <section class="faq" id="questions">
-    <div class="faq-in">
-      <h2>Questions</h2>
-      <div class="faq-list">
-      ${faq}
-      </div>
-    </div>
-  </section>
-</main>
-${footer()}`;
+  const page = readFileSync(join(ROOT, 'src', 'landing.html'), 'utf8');
+  const get = (re) => re.exec(page)[1];
+  const title = get(/<title>(.*?)<\/title>/), desc = get(/name="description" content="(.*?)"/);
+  const url = site.url;
+  const shown = (page.match(/<dd>₹([\d,]+)<\/dd>/g) || []).map((x) => Number(x.replace(/\D/g, ''))).sort((a, b) => a - b);
+  const wanted = variants.map((v) => v.price).sort((a, b) => a - b);
+  if (String(shown) !== String(wanted)) throw new Error(`the prices in src/landing.html (${shown}) are not those in catalog.json (${wanted})`);
+  const extra = `<link rel="canonical" href="${url}">
+<meta name="color-scheme" content="only light">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${esc(site.business)}">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${desc}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${url}landing/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Today’s news: same as yesterday. A five litre can of The Usual Co floor cleaner.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/landing/img/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/landing/img/icon-48.png" sizes="48x48" type="image/png">
+<link rel="apple-touch-icon" href="/landing/img/icon-180.png">
+<script>(function(){var m=${JSON.stringify(OLD_HOME)},h=location.hash.slice(1);if(m.hasOwnProperty(h))location.replace(m[h])})()</script>`;
+  return page.replace('{{head}}', () => extra)
+    .replace('{{css}}', '/landing/app.css?v=' + fingerprint('landing/app.css'))
+    .replace('{{js}}', '/landing/app.js?v=' + fingerprint('landing/app.js'));
 }
 
 // ---- shop
@@ -520,8 +401,16 @@ ${header('/about/')}
 ${footer()}`;
 }
 
-// ---- contact
+// ---- contact, with how to order and the questions
 function contact() {
+  const faq = cat.faq.map((f) => `<details>
+        <summary>${esc(f.q)}</summary>
+        <p>${esc(f.a)}</p>
+      </details>`).join('\n      ');
+  const sample = `Hi The Usual, here is my order:
+2 x Floor cleaner, Rose, 5 L can = ${rupee(2 * byId['floor-rose'].price)}
+1 x Glass cleaner, 500 ml spray bottle = ${rupee(byId['glass-spray'].price)}
+Total before GST: ${rupee(2 * byId['floor-rose'].price + byId['glass-spray'].price)}`;
   return head({
     title: 'Contact The Usual',
     desc: `Message The Usual on WhatsApp at ${site.whatsappPretty} or write to ${site.email}. We are in ${site.place}.`,
@@ -540,6 +429,31 @@ ${header('/contact/')}
       <div><dt>Big orders</dt><dd>Buying 50 cans or more? Ask us for the big-order rate.</dd></div>
       <div><dt>Other supplies</dt><dd>Tissue, garbage bags, mops and more. Ask for the full list and a quote for your place.</dd></div>
     </dl>
+  </section>
+  <section class="order" id="order">
+    <div class="order-in">
+      <div>
+        <h2>Order on WhatsApp.</h2>
+        <ol class="how">
+          <li><h3>Pick what you need</h3><p>Add cans to your cart in the shop.</p></li>
+          <li><h3>Send it on WhatsApp</h3><p>The order opens in WhatsApp, already typed out. You press send.</p></li>
+          <li><h3>We deliver</h3><p>We reply with your delivery day. Delivery in Dwarka is free, and a GST bill comes with every order.</p></li>
+          <li><h3>Next time, one message</h3><p>Come back on the same phone and tap Same again.</p></li>
+        </ol>
+      </div>
+      <figure class="chat">
+        <figcaption>What we receive from you</figcaption>
+        <p class="bubble">${esc(sample).replace(/\n/g, '<br>')}</p>
+      </figure>
+    </div>
+  </section>
+  <section class="faq" id="questions">
+    <div class="faq-in">
+      <h2>Questions</h2>
+      <div class="faq-list">
+      ${faq}
+      </div>
+    </div>
   </section>
 </main>
 ${footer()}`;
@@ -605,6 +519,7 @@ const MOVED = {
   'shop/dish-wash': '/shop/',
   'shop/hand-wash': '/shop/',
   'shop/car-shampoo': '/shop/',
+  preview: '/',
 };
 for (const [from, to] of Object.entries(MOVED)) write(`${from}/index.html`, moved(to));
 
@@ -624,10 +539,11 @@ Sitemap: ${base}/sitemap.xml
 `);
 
 // The Hindi font holds only the letters of the Hindi words on the pages (tools/make_fonts.py).
-// A new Hindi word would quietly show in some other font, so say so here.
+// A new Hindi word would quietly show in some other font, so say so here. (The home page, written first,
+// has its own full Hindi font.)
 const hindiFile = join(ROOT, 'assets', 'fonts', 'anek-devanagari.txt');
 const hindiInFont = existsSync(hindiFile) ? readFileSync(hindiFile, 'utf8') : '';
-const hindiLost = [...new Set(written.join('').match(/[\u0900-\u097F]/g) || [])].filter((ch) => !hindiInFont.includes(ch));
+const hindiLost = [...new Set(written.slice(1).join('').match(/[\u0900-\u097F]/g) || [])].filter((ch) => !hindiInFont.includes(ch));
 if (hindiLost.length) {
   console.error(`The Hindi font is missing ${hindiLost.length} letter(s) the pages now use: ${hindiLost.join(' ')}
 Run: python3 tools/make_fonts.py   and then build again.`);

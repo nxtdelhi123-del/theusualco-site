@@ -20,6 +20,12 @@
     var host = from && (from.closest('.bar') || from.closest('.menu'));
     if (host) panel.style.setProperty('--drop-top', Math.round(Math.max(0, host.getBoundingClientRect().bottom) + 8) + 'px');
   });
+  /* theusualco.in/#prices opens the menu */
+  if (location.hash === '#prices') window.setTimeout(function () {
+    from = document.querySelector('.menu .drop');
+    window.scrollTo(0, 0);
+    window.requestAnimationFrame(function () { if (!panel.matches(':popover-open')) panel.showPopover(); });
+  }, 400);
   window.addEventListener('scroll', function () {
     if (panel.matches(':popover-open') && Math.abs(window.scrollY - y0) > 40) panel.hidePopover();
   }, { passive: true });
@@ -101,7 +107,7 @@
   /* sizes: 'l' large, 's' small, 'x' twice-size stills; 'lh' and 'sh' are the pictures
      made halfway between frame i and the next one */
   function src(si, sz, i) {
-    return 'assets/can/' + SCENTS[si].id + '/' + sz.charAt(0) + '/' + ('00' + i).slice(-3) +
+    return '/landing/can/' + SCENTS[si].id + '/' + sz.charAt(0) + '/' + ('00' + i).slice(-3) +
       (sz.length > 1 ? 'h' : '') + '.webp';
   }
   function want(si, sz, i, first) {

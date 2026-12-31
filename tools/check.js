@@ -30,6 +30,8 @@ const OLD = [
   ['/#rose', '/shop/floor-cleaner/#floor-rose', 'floor-rose'],
   ['/#white', '/shop/floor-cleaner/#floor-white', 'floor-white'],
   ['/#shop', '/shop/', null],
+  ['/#faq', '/contact/#questions', null],
+  ['/preview/', '/', null],
   ['/shop/floor-cleaner/#blue', '/shop/floor-cleaner/#floor-fountain-blue', 'floor-fountain-blue'],
   ['/shop/white-floor-cleaner/', '/shop/floor-cleaner/#floor-white', 'floor-white'],
   ['/shop/dish-wash/', '/shop/', null],
@@ -81,7 +83,7 @@ async function everyPage(ctx, base, size) {
       sideways: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       headlines: document.querySelectorAll('h1').length,
       title: document.title,
-      brandFont: [...document.fonts].some((f) => f.family.replace(/"/g, '') === 'Anek Latin' && f.status === 'loaded'),
+      brandFont: [...document.fonts].some((f) => ['Anek Latin', 'Public Sans'].includes(f.family.replace(/"/g, '')) && f.status === 'loaded'),
     }));
     const at = `${where} on a ${size.name}`;
     check(!wrong.length, `${at}: ${wrong.join('; ')}`);

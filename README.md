@@ -10,10 +10,10 @@ no payment. Whatever is pushed to the `main` branch is live about a minute later
 
 | Address | What it is |
 | --- | --- |
-| `/` | Home: the brand, the range (one can at a time, turning as you scroll), how ordering works, the price list, questions. |
+| `/` | Home: the landing page. The can turns as you scroll or drag, Prices is a drop-down, and the order button pops up at the bottom. |
 | `/shop/` | Everything on sale, each with its price and an Add to cart button. |
 | `/shop/<product>/` | One page per product, with a pack that can be turned. A scent is picked with the address ending, for example `/shop/floor-cleaner/#floor-white`. |
-| `/about/`, `/contact/` | The brand and how to reach it. |
+| `/about/`, `/contact/` | The brand, how to reach it, how to order and the questions. |
 | the cart | Opens over any page from "Cart". It ends in "Send order on WhatsApp", which opens WhatsApp with the order typed out. Nothing is sent until the buyer presses send there. |
 
 The cart and the last order are kept in the buyer's own browser, which is what
@@ -133,15 +133,14 @@ reads every page for ruled-out words. It prints what is wrong, or "all good".
 To look at the site yourself: `python3 -m http.server 8770` in this folder, then
 open <http://localhost:8770/>.
 
-## Preview
+## The home page
 
-`preview/` holds a landing-page prototype for review at
-<https://theusualco.in/preview/>. It is one static page with its own files: a
-3D-rendered can that turns with scroll or drag (a turntable of pictures in
-`preview/assets/can/`), no library. It is not linked from the site and asks
-search engines not to list it. The build does not touch it, and
-`tools/check.js` reads it for ruled-out words. Delete the folder once the look
-is decided.
+The home page is a landing page and nothing else. Its words are in
+`src/landing.html`; its styles, script, fonts and pictures are in `landing/`.
+The can is a turntable of 3D-rendered pictures in `landing/can/`, no library.
+`node build.mjs` writes it to `index.html`, and stops if a price in its Prices
+menu differs from `catalog.json`: change both. How to order and the questions
+are on `/contact/`. `/preview/` forwards to the home page.
 
 ## Earlier versions
 
